@@ -63,6 +63,7 @@ def compute_general_hjb_loss(
     normalize_by_eps: bool = True,
     c_r: float = 0.05,
     generator: torch.Generator | None = None,
+    eta_override: torch.Tensor | None = None,
 ) -> tuple[torch.Tensor, dict[str, float]]:
     """Compute unbiased Boltzmann-superposed viscous HJB loss plus optional short-time IC loss.
 
@@ -114,17 +115,25 @@ def compute_general_hjb_loss(
         trace_a_m = torch.stack(trace_a_list, dim=1)
         trace_b_m = trace_a_m
     else:
-        eta = (
-            torch.randint(
-                0,
-                2,
-                (n_pts, n_probes, q),
-                device=x.device,
-                generator=generator,
-            ).to(x.dtype)
-            * 2.0
-            - 1.0
-        )
+        if eta_override is not None:
+            expected_shape = (n_pts, n_probes, q)
+            if tuple(eta_override.shape) != expected_shape:
+                raise ValueError(
+                    f"eta_override must have shape {expected_shape}, got {tuple(eta_override.shape)}."
+                )
+            eta = eta_override.to(device=x.device, dtype=x.dtype)
+        else:
+            eta = (
+                torch.randint(
+                    0,
+                    2,
+                    (n_pts, n_probes, q),
+                    device=x.device,
+                    generator=generator,
+                ).to(x.dtype)
+                * 2.0
+                - 1.0
+            )
         v_all_det = torch.einsum("ndq,nkq->nkd", sigma_det, eta).detach()
         ta_list: list[torch.Tensor] = []
         tb_list: list[torch.Tensor] = []

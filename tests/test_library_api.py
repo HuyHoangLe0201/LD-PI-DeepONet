@@ -193,42 +193,126 @@ def test_proposition1_exactness_with_state_dependent_sigma() -> None:
     assert abs(loss_prop1.item() - loss_ref.item()) < 1e-9
 
 
-def test_split_stde_unbiasedness_loss_and_gradient() -> None:
+def test_split_stde_exact_rademacher_unbiasedness() -> None:
+    """Verify exact finite-population expectation of 1+1 split STDE loss and gradient."""
     torch.manual_seed(11)
-    problem = make_coupled_ring_problem(d=4)
-    cfg = OperatorConfig(branch_hidden_dims=(24, 24), trunk_width=24, latent_dim_r=16, n_heads=4, n_lin=16)
+
+    def drift(x: torch.Tensor, xi: torch.Tensor) -> torch.Tensor:
+        return -0.7 * x + 0.15 * xi[:, 0:1]
+
+    def vol_aniso(x: torch.Tensor, xi: torch.Tensor) -> torch.Tensor:
+        sig = torch.tensor([[1.0, 0.45], [0.30, 0.90]], device=x.device, dtype=x.dtype)
+        return sig.unsqueeze(0).expand(len(x), -1, -1)
+
+    def psi(x: torch.Tensor, xi: torch.Tensor) -> torch.Tensor:
+        return torch.clamp(1.25 - 0.5 * (x * x).sum(dim=-1, keepdim=True), min=0.0)
+
+    problem = FirstPassageProblem(
+        state_dim=2,
+        param_dim=2,
+        eps_index=1,
+        t_min=0.1,
+        t_max=2.0,
+        drift=drift,
+        volatility=vol_aniso,
+        boundary_factor=psi,
+        sample_params=lambda n, rng: np.tile(np.array([[0.2, 0.08]], dtype=np.float32), (n, 1)),
+        sample_interior=lambda n, xi, rng: torch.zeros((n, 2), dtype=xi.dtype),
+        name="aniso_stde_exact_test",
+    )
+    cfg = OperatorConfig(branch_hidden_dims=(16, 16), trunk_width=16, latent_dim_r=16, n_heads=2, n_lin=8)
     model = LDPIDeepONet(problem, config=cfg).double()
 
-    rng = np.random.default_rng(11)
-    xi = torch.from_numpy(problem.sample_params(4, rng)).double()
-    x = problem.sample_interior(4, xi, rng).double()
-    t = torch.tensor([[0.4], [0.9], [1.3], [2.0]], dtype=torch.float64)
+    xi = torch.tensor([[0.2, 0.08], [-0.1, 0.11], [0.3, 0.07]], dtype=torch.float64)
+    x = torch.tensor([[0.2, -0.3], [-0.3, 0.25], [0.1, 0.4]], dtype=torch.float64)
+    t = torch.tensor([[0.5], [1.1], [1.7]], dtype=torch.float64)
 
     loss_ex, _ = compute_general_hjb_loss(model, problem, xi, x, t, trace_mode="exact", lambda_ic=0.0)
     loss_ex.backward()
     grad_ex = model.branch.linears[0].weight.grad.detach().clone()
     model.zero_grad(set_to_none=True)
 
-    n_mc = 160
-    gen = torch.Generator().manual_seed(123)
+    # Exact Rademacher expectation over the 2 sign-equivalence classes {(1,1), (1,-1)}^2
+    basis = [
+        torch.tensor([1.0, 1.0], dtype=torch.float64),
+        torch.tensor([1.0, -1.0], dtype=torch.float64),
+    ]
+    n_pts = len(x)
     acc_loss = 0.0
     acc_grad = torch.zeros_like(grad_ex)
-    for _ in range(n_mc):
+    count = 0
+    for ea in basis:
+        for eb in basis:
+            eta_pair = torch.stack([ea, eb], dim=0).unsqueeze(0).expand(n_pts, -1, -1).contiguous()
+            loss_st, stats = compute_general_hjb_loss(
+                model,
+                problem,
+                xi,
+                x,
+                t,
+                trace_mode="stde",
+                n_probes=2,
+                lambda_ic=0.0,
+                eta_override=eta_pair,
+            )
+            assert stats["trace_mode"] == "stde"
+            loss_st.backward()
+            acc_loss += loss_st.item()
+            acc_grad.add_(model.branch.linears[0].weight.grad.detach())
+            model.zero_grad(set_to_none=True)
+            count += 1
+
+    mean_loss = acc_loss / count
+    mean_grad = acc_grad / count
+    rel_loss_err = abs(mean_loss - loss_ex.item()) / max(abs(loss_ex.item()), 1e-12)
+    rel_grad_err = torch.linalg.norm(mean_grad - grad_ex).item() / max(torch.linalg.norm(grad_ex).item(), 1e-12)
+    assert abs(mean_loss - loss_ex.item()) < 1e-10
+    assert rel_loss_err < 1e-9
+    assert rel_grad_err < 1e-9
+
+
+def test_split_stde_stochastic_k8_smoke() -> None:
+    """Fast stochastic n_probes=8 (4+4 split) check on 4D coupled ring."""
+    torch.manual_seed(17)
+    problem = make_coupled_ring_problem(d=4)
+    cfg = OperatorConfig(branch_hidden_dims=(16, 16), trunk_width=16, latent_dim_r=16, n_heads=2, n_lin=8)
+    model = LDPIDeepONet(problem, config=cfg)
+
+    rng = np.random.default_rng(17)
+    xi = torch.from_numpy(problem.sample_params(2, rng))
+    x = problem.sample_interior(2, xi, rng)
+    t = torch.tensor([[0.6], [1.4]], dtype=torch.float32)
+
+    loss_ex, _ = compute_general_hjb_loss(model, problem, xi, x, t, trace_mode="exact", lambda_ic=0.0)
+    loss_ex.backward()
+    grad_ex = model.branch.linears[0].weight.grad.detach().clone()
+    model.zero_grad(set_to_none=True)
+
+    gen = torch.Generator().manual_seed(123)
+    losses = []
+    acc_grad = torch.zeros_like(grad_ex)
+    n_draws = 8
+    for _ in range(n_draws):
         loss_st, stats = compute_general_hjb_loss(
             model, problem, xi, x, t, trace_mode="stde", n_probes=8, lambda_ic=0.0, generator=gen
         )
         assert stats["trace_mode"] == "stde"
+        assert np.isfinite(stats["loss_total"])
         loss_st.backward()
-        acc_loss += loss_st.item()
-        acc_grad.add_(model.branch.linears[0].weight.grad.detach())
+        grad_st = model.branch.linears[0].weight.grad.detach()
+        assert torch.all(torch.isfinite(grad_st))
+        losses.append(loss_st.item())
+        acc_grad.add_(grad_st)
         model.zero_grad(set_to_none=True)
 
-    mean_loss = acc_loss / n_mc
-    mean_grad = acc_grad / n_mc
-    rel_loss_err = abs(mean_loss - loss_ex.item()) / max(abs(loss_ex.item()), 1e-8)
-    rel_grad_err = torch.linalg.norm(mean_grad - grad_ex).item() / max(torch.linalg.norm(grad_ex).item(), 1e-8)
-    assert rel_loss_err < 0.05
-    assert rel_grad_err < 0.08
+    mean_loss = float(np.mean(losses))
+    mean_grad = acc_grad / float(n_draws)
+    assert np.isfinite(mean_loss)
+    cos = torch.nn.functional.cosine_similarity(
+        mean_grad.reshape(1, -1), grad_ex.reshape(1, -1)
+    ).item()
+    assert cos > 0.5
+    assert abs(mean_loss - loss_ex.item()) / max(abs(loss_ex.item()), 1e-6) < 0.75
 
 
 def test_hypoelliptic_range_projection_and_fpft_density() -> None:
