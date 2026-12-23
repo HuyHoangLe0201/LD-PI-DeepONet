@@ -1,0 +1,42 @@
+seed: 42
+device: "cpu"
+
+problem:
+  name: "double_well_escape_1d"
+  safe_domain_D: [-1.5, 0.0]
+  absorbing_boundary: 0.0
+  domain_t: [0.05, 5.0]
+  noise_eps_range: [0.03, 0.15]
+  barrier_scale_range: [0.8, 1.5]
+
+model:
+  branch_input_dim: 4
+  branch_hidden_dims: [128, 128, 128]
+  trunk_hidden_dims: [128, 128, 128]
+  latent_dim_r: 64
+  activation: "tanh"
+  hard_boundary_ansatz: true
+  use_gated_mlp: true
+  use_pirate_trunk: true
+  pirate_trunk_width: 76
+  pirate_branch_hidden_dims: [83, 83, 83]
+  n_heads: 4
+  gated_hidden_dims: [96, 96, 96]
+  ema_decay: 0.992
+
+training:
+  warmup_epochs: 1000
+  tube_sampling_epochs: 2000
+  resample_interval: 100
+  tube_fraction: 0.7
+  uniform_fraction: 0.3
+  batch_size_params: 32
+  collocation_points: 512
+  learning_rate: 1.5e-3
+  lambda_ic_varadhan: 15.0
+
+evaluation:
+  subset_simulation_samples_per_level: 5000
+  subset_p0: 0.1
+  is_verification_samples: 500
+  dt_reference: 0.001

@@ -1,0 +1,36 @@
+# Python & packaging
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+dist/
+build/
+
+# Checkpoints, large outputs, and binary artifacts
+**/*.pt
+**/*.pth
+**/*.ckpt
+**/*.npz
+**/*.pdf
+**/*.docx
+**/*.png
+**/*.zip
+.DS_Store
+Thumbs.db
+
+# Internal notes, local manuscript bundles, and experiment outputs
+.licenses/
+paper/
+results/
+GEMINI.md
+proposal.md
+research_gap.md
+paper_blueprint.md
+audit_report.json
+scripts/compile_paper.py
+scripts/verify_tex_compile.py

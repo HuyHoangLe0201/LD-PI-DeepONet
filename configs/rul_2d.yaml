@@ -1,0 +1,49 @@
+seed: 42
+device: "cuda"
+
+problem:
+  name: "paris_erdogan_bouc_wen_rul_2d"
+  c_range: [0.08, 0.13]
+  kappa_range: [1.20, 1.80]
+  noise_eps_range: [0.022, 0.085]
+  l_fail_range: [1.08, 1.28]
+  x1_min: -1.0
+  s_max: 2.6
+  sig1: 0.55
+  sig2: 0.90
+  gamma_pe: 0.30
+  eta: 0.20
+  domain_t: [0.25, 4.0]
+
+model:
+  branch_input_dim: 4
+  branch_hidden_dims: [128, 128, 128]
+  trunk_hidden_dims: [128, 128, 128]
+  latent_dim_r: 64
+  activation: "tanh"
+  hard_boundary_ansatz: true
+  use_gated_mlp: true
+  n_heads: 4
+  gated_hidden_dims: [96, 96, 96]
+  ema_decay: 0.992
+  dd_n_coarse: 16
+  dd_train_trajs: 8192
+
+training:
+  warmup_epochs: 700
+  tube_sampling_epochs: 5300
+  resample_interval: 100
+  tube_fraction: 0.70
+  uniform_fraction: 0.30
+  batch_size_params: 32
+  collocation_points: 2048
+  learning_rate: 1.5e-3
+  lambda_ic_hjb: 12.0
+  lambda_ic_bke: 15.0
+
+evaluation:
+  subset_simulation_samples_per_level: 10000
+  subset_p0: 0.1
+  is_verification_samples: 500
+  dd_mc_samples: 1500
+  dt_reference: 0.005

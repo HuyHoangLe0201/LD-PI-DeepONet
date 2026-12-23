@@ -1,0 +1,45 @@
+cff-version: 1.2.0
+message: "If you use this software or library, please cite it using the metadata below."
+type: software
+title: "LD-PI-DeepONet: Large-Deviations Deep Operator Networks for Rare-Event First-Passage and Importance Sampling"
+version: "1.0.0"
+date-released: "2026-12-23"
+license: MIT
+repository-code: "https://github.com/HuyHoangLe0201/LD-PI-DeepONet"
+url: "https://github.com/HuyHoangLe0201/LD-PI-DeepONet"
+authors:
+  - family-names: "Le"
+    given-names: "Huy Hoang"
+    email: "lhhoang@powermore.vn"
+    orcid: "https://orcid.org/0009-0009-2138-5468"
+    affiliation: "R&D Department, PowerMore Ltd., Da Nang 550000, Vietnam"
+  - family-names: "Nguyen"
+    given-names: "Kim-Anh"
+    email: "nkanh@dut.udn.vn"
+    orcid: "https://orcid.org/0000-0002-0976-1987"
+    affiliation: "Department of Electrical Engineering, University of Science and Technology, the University of Danang, Da Nang 550000, Vietnam"
+  - family-names: "Lin"
+    given-names: "Guang"
+    email: "guanglin@purdue.edu"
+    orcid: "https://orcid.org/0000-0003-3408-847X"
+    affiliation: "Department of Mathematics, Purdue University, West Lafayette, IN 47907, USA"
+keywords:
+  - physics-informed neural operators
+  - rare-event simulation
+  - first-passage failure time
+  - Cole-Hopf Hamilton-Jacobi-Bellman equation
+  - Doob-Girsanov control
+  - importance sampling
+  - stochastic Taylor derivative estimation
+preferred-citation:
+  type: article
+  title: "Large-Deviations Deep Operator Networks for Rare-Event First-Passage and Importance Sampling"
+  journal: "Computer Methods in Applied Mechanics and Engineering"
+  year: 2026
+  authors:
+    - family-names: "Le"
+      given-names: "Huy Hoang"
+    - family-names: "Nguyen"
+      given-names: "Kim-Anh"
+    - family-names: "Lin"
+      given-names: "Guang"
