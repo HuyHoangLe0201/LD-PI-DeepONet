@@ -163,3 +163,87 @@ def test_channel_resolved_analytical_jets_match_autograd() -> None:
     assert float((jd["gw1"] - gw1_ref).detach().abs().max()) < 1e-4
     assert float((jd["tr1"] - tr1_ref).detach().abs().max()) < 5e-4
 
+
+def test_public_library_exports_and_b5_preset() -> None:
+    """Public ld_pi_deeponet exports and B5 preset preserve hard boundary & finite IC."""
+    import ld_pi_deeponet as ld
+    from ld_pi_deeponet import benchmarks as bm
+
+    for sym in [
+        "ChannelResolvedB5Operator",
+        "ChannelResolvedSlabOperator",
+        "adaptive_self_certify_decision",
+        "compute_pathwise_summary",
+        "make_heterogeneous_multichannel_problem",
+    ]:
+        assert hasattr(ld, sym), f"Missing export {sym} in ld_pi_deeponet"
+    for sym in [
+        "B5MultiChannelDomain",
+        "girsanov_is_b5",
+        "neutral_tight_is_b4",
+        "solve_adi_central_rul_2d",
+        "solve_reduced_1d_b4",
+        "solve_reduced_2d_b4",
+        "subset_simulation_b5",
+    ]:
+        assert hasattr(bm, sym), f"Missing export {sym} in ld_pi_deeponet.benchmarks"
+
+    prob = ld.make_heterogeneous_multichannel_problem(d=8)
+    rng = np.random.default_rng(123)
+    xi_np = prob.sample_params(6, rng)
+    xi = torch.from_numpy(xi_np)
+    x_int = prob.sample_interior(6, xi, rng)
+    psi_int = prob.boundary_factor(x_int, xi)
+    assert torch.all(psi_int > 0.0)
+    # Place states on Face 1 (s1 = b_th) and Face 2 (s2 = b_th)
+    x_f1 = torch.zeros(6, 8)
+    x_f1[:, :4] = (xi[:, 3:4] / 2.0)  # s1 = 4 * (b_th/2) / sqrt(4) = b_th
+    x_f2 = torch.zeros(6, 8)
+    x_f2[:, 4:] = (xi[:, 3:4] / 2.0)
+    assert float(prob.boundary_factor(x_f1, xi).abs().max()) < 1e-6
+    assert float(prob.boundary_factor(x_f2, xi).abs().max()) < 1e-6
+    assert bool(prob.check_absorbed(x_f1, xi).all())
+    assert bool(prob.check_absorbed(x_f2, xi).all())
+    pf_ic, v_ic = prob.default_short_time_ic(x_int, xi)
+    assert torch.all(torch.isfinite(pf_ic)) and torch.all((pf_ic >= 0.0) & (pf_ic <= 1.0))
+    assert torch.all(torch.isfinite(v_ic)) and torch.all(v_ic >= 0.0)
+
+
+def test_channel_resolved_arrival_density_consistency() -> None:
+    """Per-face arrival densities sum to total density and integrate to CDF increments."""
+    from src.channel_resolved import ChannelResolvedB5Operator
+    from src.physics_b5_multichannel import B5MultiChannelDomain
+
+    torch.manual_seed(11)
+    dom = B5MultiChannelDomain(d=4)
+    op = ChannelResolvedB5Operator(dom).eval()
+    n_t = 401
+    t_grid = torch.linspace(dom.t_min, dom.t_max, n_t, dtype=torch.float32).unsqueeze(-1)
+    xi = torch.tensor([[0.30, 0.03, 0.08, 1.15]], dtype=torch.float32).expand(n_t, -1)
+    x = torch.tensor([[0.12, -0.05, -0.08, 0.06]], dtype=torch.float32).expand(n_t, -1)
+
+    t_req = t_grid.clone().requires_grad_(True)
+    v_hat, w1, w2, _ = op.forward_faces(xi, x, t_req)
+    inv_sqh = 1.0 / math.sqrt(2.0)
+    s1 = x[:, :2].sum(dim=-1, keepdim=True) * inv_sqh
+    s2 = x[:, 2:].sum(dim=-1, keepdim=True) * inv_sqh
+    d1 = torch.clamp(xi[:, 3:4] - s1, min=0.0)
+    d2 = torch.clamp(xi[:, 3:4] - s2, min=0.0)
+    den = torch.clamp(d1 + d2, min=1e-8)
+    chi1, chi2 = d2 / den, d1 / den
+    eps = xi[:, 2:3]
+    p1 = chi1 * torch.exp(-w1 / eps)
+    p2 = chi2 * torch.exp(-w2 / eps)
+    p_tot = torch.exp(-v_hat / eps)
+
+    f1 = torch.autograd.grad(p1.sum(), t_req, retain_graph=True)[0].detach().squeeze(-1)
+    f2 = torch.autograd.grad(p2.sum(), t_req, retain_graph=True)[0].detach().squeeze(-1)
+    f_tot = torch.autograd.grad(p_tot.sum(), t_req, retain_graph=False)[0].detach().squeeze(-1)
+
+    assert float((f1 + f2 - f_tot).abs().max()) < 1e-5
+    t_np = t_grid.squeeze(-1).numpy()
+    for p_k, f_k in [(p1.detach().squeeze(-1).numpy(), f1.numpy()), (p2.detach().squeeze(-1).numpy(), f2.numpy())]:
+        dp = float(p_k[-1] - p_k[0])
+        integ = float(np.trapezoid(f_k, t_np))
+        assert abs(integ - dp) / max(abs(dp), 1e-6) < 1e-3
+

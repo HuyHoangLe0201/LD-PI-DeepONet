@@ -852,10 +852,13 @@ def main() -> None:
     tr_p = results_dir / "rev_conv_traces_b1b2.npz"
     if tr_p.exists():
         trd = np.load(tr_p, allow_pickle=False)
+        p_ref_208 = 1.15119e-5
+        se500 = float(trd["b2_rse"][499])
+        vrf500_208 = p_ref_208 * (1.0 - p_ref_208) / (500.0 * se500 * se500)
         plot_data["conv_running_mean"] = trd["b2_rm"]
         plot_data["conv_running_se"] = trd["b2_rse"]
-        plot_data["conv_pf_pde"] = np.array([1.15119e-5])
-        plot_data["b2_vrf500"] = trd["b2_vrf500"]
+        plot_data["conv_pf_pde"] = np.array([p_ref_208])
+        plot_data["b2_vrf500"] = np.array([vrf500_208])
         plot_data["b2_ess500"] = trd["b2_ess500"]
         plot_data["b2_se_ratio500"] = trd["b2_se_ratio500"]
     colloc_path = results_dir / "collocation_samples_m2.npz"

@@ -116,12 +116,12 @@ python examples/quickstart_custom_sde.py --epochs 20 --n-paths 200
 
 | Module | Key Symbols | Purpose |
 | :--- | :--- | :--- |
-| `ld_pi_deeponet.problem` | `FirstPassageProblem`, `inverse_gaussian_ic`, `make_double_well_problem`, `make_duffing_2d_problem`, `make_rul_2d_problem`, `make_coupled_ring_problem` | Parametric SDE specification, log-stable short-time IG-IC, and built-in B1--B4 presets |
-| `ld_pi_deeponet.operator` | `OperatorConfig`, `LDPIDeepONet` | Multi-head Boltzmann LSE operator, Mode A `failure_probability`, `fpft_density`, and range-projected `doob_control` |
+| `ld_pi_deeponet.problem` | `FirstPassageProblem`, `inverse_gaussian_ic`, `make_double_well_problem`, `make_duffing_2d_problem`, `make_rul_2d_problem`, `make_coupled_ring_problem`, `make_heterogeneous_multichannel_problem` | Parametric SDE specification, log-stable short-time IG-IC, and built-in B1--B5 presets |
+| `ld_pi_deeponet.operator` | `OperatorConfig`, `LDPIDeepONet`, `ChannelResolvedSlabOperator`, `ChannelResolvedB5Operator` | Multi-head Boltzmann LSE and exit-face partition-of-unity operators, Mode A `failure_probability`, `fpft_density`, and range-projected `doob_control` |
 | `ld_pi_deeponet.losses` | `compute_general_hjb_loss` | Proposition 1 viscous HJB loss with detached weights and exact/split-STDE trace dispatch |
 | `ld_pi_deeponet.trainer` | `TrainingConfig`, `TrainingResult`, `TwoPhaseTubeTrainer` | Two-phase global warm-up and active Doob--Girsanov corridor curriculum (Algorithm 1) |
-| `ld_pi_deeponet.certification` | `ISResult`, `certify_importance_sampling` | Unbiased Mode B Girsanov IS with optional Gobet--Menozzi continuity shift and ESS/VRF diagnostics |
-| `ld_pi_deeponet.benchmarks` | Re-exports from `src.*` | Exact B1--B4 reference PDE solvers (CN, Polar CN, Scharfetter--Gummel BDF2), SuS, AMS, CMC, and paper models |
+| `ld_pi_deeponet.certification` | `ISResult`, `certify_importance_sampling`, `compute_pathwise_summary`, `adaptive_self_certify_decision` | Discrete-chain unbiased Mode B Girsanov IS with optional Gobet--Menozzi shift, 3-term pathwise KL bounds, and ESS/VRF diagnostics |
+| `ld_pi_deeponet.benchmarks` | Re-exports from `src.*` | Exact B1--B5 reference PDE solvers (CN, Polar CN, 2nd-order ADI central-difference, reduced 1-D/2-D B4 PDEs), symmetric Verlet B2 IS, SuS, AMS, CMC, and paper models |
 
 ---
 
@@ -151,10 +151,11 @@ python examples/quickstart_custom_sde.py --epochs 20 --n-paths 200
 | **FPFT & Pathwise Diagnostics** | Raw negative derivative frequency, clamping excess, pre-$t_{\min}$ mass, STDE memory scaling, and pathwise canaries | `python experiments/run_rev_b4_diag.py --part diag` |
 | **Table 5, Fig. 9** | `LD-PI-DeepONet-CR` on original/bistable B4 ($\beta_{\mathrm{nl}}=1.65, 2.65$) and heterogeneous non-reducible B5 ($d=8, 20$) | `python experiments/run_rev_multichannel.py --epochs 1000` |
 | **Table 6, 7(b)--(d), B.2c, d=50 3s** | Three-term pathwise budget, Matched-Uniform, STDE $K=2/8$ ablations, 3-repeat Mode B timings, and 3-seed $d=50$ audit | `python experiments/run_rev_extra_audits.py --part pathwise` (or `stde`, `timing`, `d50`) |
+| **Final Strengthening Audit** | Neutral off-axis model comparison (`Table C.1b`), `P95`/max & interior/boundary splits, Richardson orders, B5 channel arrival densities, B4 $\Delta_{\mathrm{KL}}$ trajectory | `python -m experiments.run_rev_final_polish` |
 | **Tables 2--3, 7(a), Fig. 2** | Three-seed (`42, 142, 242`) deterministic runs, cross-seed statistics, and Wilcoxon tests | `python scripts/run_multiseed_v3.py --seeds 42 142 242` |
 | **Figures 1--5** | Architecture schematic, empirical overview, and positioning / mechanism diagrams | `python experiments/plot_fig1_overview.py` and `python experiments/plot_paper_schematics.py` |
 | **Figures 6--11, C.1--C.6** | Benchmark plots (run after generating corresponding milestone & revision JSONs) | `python experiments/plot_milestone1.py` ... `plot_milestone4.py` |
-| **Invariant Unit Tests** | 54 checks including 3-term identity, CR residual identity, B2 Verlet, and B5 heterogeneity | `python -m pytest -q` |
+| **Invariant Unit Tests** | 56 checks including 3-term identity, CR residual & arrival-density identity, B2 Verlet, B5 preset, and library exports | `python -m pytest -q` |
 
 Pass `--eval-only` to `run_milestone*.py` to evaluate existing checkpoints without retraining, or swap in `configs/cpu_m1.yaml` through `configs/cpu_m4.yaml` for CPU reproduction runs.
 

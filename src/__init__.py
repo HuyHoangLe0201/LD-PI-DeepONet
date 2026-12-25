@@ -1,5 +1,11 @@
 """LD-PI-DeepONet: Large-Deviations and HJB-Guided PI-DeepONet for Rare Events (Gap 3)."""
 
+from src.channel_resolved import (
+    ChannelResolvedB5Operator,
+    ChannelResolvedSlabOperator,
+    channel_residual_tilde,
+    combine_channel_residuals,
+)
 from src.losses import compute_bke_loss, compute_hjb_loss
 from src.losses_2d import compute_bke_loss_2d, compute_hjb_loss_2d
 from src.losses_nd import compute_bke_loss_nd, compute_hjb_loss_nd
@@ -12,6 +18,12 @@ from src.models_rul_2d import (
     DataDriven_ForwardDeepONetRUL2D,
     LDPI_DeepONetRUL2D,
     VanillaBKE_PIDeepONetRUL2D,
+)
+from src.pathwise_bounds import (
+    adaptive_self_certify_decision,
+    compute_pathwise_summary,
+    evaluate_pathwise_1d_slab,
+    run_three_canary_checks_mathcheck,
 )
 from src.physics import (
     DoubleWellDomain,
@@ -32,6 +44,16 @@ from src.physics_2d import (
     polar_crank_nicolson_bke_2d,
     sample_parameters_2d,
     subset_simulation_2d,
+)
+from src.physics_b5_multichannel import (
+    B5MultiChannelDomain,
+    b5_channel_short_time_ic_torch,
+    b5_drift_np,
+    b5_drift_torch,
+    b5_sigma_np,
+    girsanov_is_b5,
+    sample_parameters_b5,
+    subset_simulation_b5,
 )
 from src.physics_nd import (
     CoupledChainDomain,
@@ -54,13 +76,24 @@ from src.physics_rul_2d import (
     rul_short_time_ic_2d_np,
     rul_short_time_ic_2d_torch,
     sample_parameters_rul_2d,
+    solve_adi_central_rul_2d,
     subset_simulation_rul_2d,
+)
+from src.reduced_b4 import (
+    interp_reduced_1d_b4,
+    interp_reduced_2d_b4,
+    neutral_tight_is_b4,
+    solve_reduced_1d_b4,
+    solve_reduced_2d_b4,
 )
 from src.utils import ensure_dir, load_config, resolve_device, set_seed
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 __all__ = [
+    "B5MultiChannelDomain",
+    "ChannelResolvedB5Operator",
+    "ChannelResolvedSlabOperator",
     "CoupledChainDomain",
     "DataDriven_ForwardDeepONetRUL2D",
     "DoubleWellDomain",
@@ -75,11 +108,18 @@ __all__ = [
     "VanillaBKE_PIDeepONet2D",
     "VanillaBKE_PIDeepONetND",
     "VanillaBKE_PIDeepONetRUL2D",
+    "adaptive_self_certify_decision",
     "ams_nd",
+    "b5_channel_short_time_ic_torch",
+    "b5_drift_np",
+    "b5_drift_torch",
+    "b5_sigma_np",
     "build_sigma_nd_np",
     "build_sigma_nd_torch",
     "chain_short_time_ic_nd_np",
     "chain_short_time_ic_nd_torch",
+    "channel_residual_tilde",
+    "combine_channel_residuals",
     "compute_bke_loss",
     "compute_bke_loss_2d",
     "compute_bke_loss_nd",
@@ -89,35 +129,47 @@ __all__ = [
     "compute_hjb_loss_2d",
     "compute_hjb_loss_nd",
     "compute_hjb_loss_rul_2d",
+    "compute_pathwise_summary",
     "compute_tail_metrics",
     "crank_nicolson_bke_1d",
     "crude_mc_nd",
     "crude_mc_rul_2d",
     "ensure_dir",
+    "evaluate_pathwise_1d_slab",
     "exact_ig_ic_1d_np",
     "exact_ig_ic_1d_torch",
     "freidlin_wentzell_quasipotential_2d",
     "girsanov_is_1d",
     "girsanov_is_2d",
+    "girsanov_is_b5",
     "girsanov_is_nd",
     "girsanov_is_rul_2d",
     "interp_polar_pf_2d",
     "interp_rect_pf_rul_2d",
+    "interp_reduced_1d_b4",
+    "interp_reduced_2d_b4",
     "kolmogorov_ic_2d_np",
     "kolmogorov_ic_2d_torch",
     "load_config",
+    "neutral_tight_is_b4",
     "polar_crank_nicolson_bke_2d",
     "rect_crank_nicolson_bke_rul_2d",
     "resolve_device",
     "rul_short_time_ic_2d_np",
     "rul_short_time_ic_2d_torch",
+    "run_three_canary_checks_mathcheck",
     "sample_parameters",
     "sample_parameters_2d",
+    "sample_parameters_b5",
     "sample_parameters_nd",
     "sample_parameters_rul_2d",
     "set_seed",
+    "solve_adi_central_rul_2d",
+    "solve_reduced_1d_b4",
+    "solve_reduced_2d_b4",
     "subset_simulation_1d",
     "subset_simulation_2d",
+    "subset_simulation_b5",
     "subset_simulation_nd",
     "subset_simulation_rul_2d",
 ]

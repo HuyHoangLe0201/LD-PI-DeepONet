@@ -442,6 +442,7 @@ def girsanov_is_b5(
     domain: B5MultiChannelDomain | None = None,
     seed: int = 42,
     continuity_correction: bool = True,
+    return_hit_times: bool = False,
 ) -> dict[str, Any]:
     """Full d-dimensional Gobet-shifted Girsanov IS for B5 returning total & per-face probabilities."""
     x0_arr = np.asarray(x0, dtype=np.float64)
@@ -470,6 +471,7 @@ def girsanov_is_b5(
     alive = (s1_0 < b_eff) & (s2_0 < b_eff)
     hit = ~alive
     hit_ch = np.where(hit, np.where(s1_0 >= s2_0, 1, 2), 0)
+    hit_time = np.where(hit, 0.0, np.nan)
     log_w = np.zeros(n_samples, dtype=np.float64)
 
     for k in range(n_steps):
@@ -494,6 +496,7 @@ def girsanov_is_b5(
             h_idx = idx[newly]
             hit[h_idx] = True
             hit_ch[h_idx] = np.where(s1[newly] >= s2[newly], 1, 2)
+            hit_time[h_idx] = (k + 1) * dt
             alive[h_idx] = False
 
     if np.any(hit):
@@ -509,9 +512,10 @@ def girsanov_is_b5(
         pf2 = float(np.mean(np.where(hit_ch == 2, weights, 0.0)))
         face1_frac = pf1 / max(pf_is, 1e-300)
     else:
+        weights = np.zeros(n_samples, dtype=np.float64)
         pf_is, var_is, ess_pct, pf1, pf2, face1_frac = 0.0, 0.0, 0.0, 0.0, 0.0, float("nan")
     se_is = float(math.sqrt(var_is / n_samples))
-    return {
+    out: dict[str, Any] = {
         "pf_is": pf_is,
         "se_is": se_is,
         "rel_se": se_is / max(pf_is, 1e-300),
@@ -521,3 +525,8 @@ def girsanov_is_b5(
         "pf_face2": pf2,
         "face1_frac": face1_frac,
     }
+    if return_hit_times:
+        out["hit_times"] = hit_time[hit]
+        out["hit_weights"] = weights[hit]
+        out["hit_channels"] = hit_ch[hit]
+    return out

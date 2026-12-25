@@ -97,7 +97,7 @@ def _direct_full_hessian_hjb_loss(
 
 
 def test_library_exports_and_benchmarks_reexport() -> None:
-    assert ld_pi_deeponet.__version__ == "1.0.0"
+    assert ld_pi_deeponet.__version__ == "1.1.0"
     assert hasattr(benchmarks, "LDPI_DeepONet")
     assert hasattr(benchmarks, "LDPI_DeepONetND")
     assert hasattr(benchmarks, "subset_simulation_1d")

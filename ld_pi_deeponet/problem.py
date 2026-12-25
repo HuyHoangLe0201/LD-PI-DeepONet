@@ -29,6 +29,14 @@ from src.physics_nd import (
     drift_nd_torch,
     sample_parameters_nd,
 )
+from src.physics_b5_multichannel import (
+    B5MultiChannelDomain,
+    b5_channel_short_time_ic_torch,
+    b5_drift_torch,
+    b5_sigma_np,
+    normalize_params_b5,
+    sample_parameters_b5,
+)
 from src.physics_rul_2d import (
     RUL2DDomain,
     drift_rul_2d_torch,
@@ -329,7 +337,7 @@ def make_duffing_2d_problem(
 def make_rul_2d_problem(
     domain: RUL2DDomain = RUL2DDomain(),
 ) -> FirstPassageProblem:
-    """Construct Benchmark B3: 2D coupled Paris--Erdogan and Bouc--Wen RUL problem."""
+    """Construct Benchmark B3: 2D coupled crack-load RUL problem."""
 
     def _norm(xi: torch.Tensor) -> torch.Tensor:
         c_val = (xi[:, 0:1] - 0.105) / 0.025
@@ -408,7 +416,7 @@ def make_coupled_ring_problem(
     d: int = 8,
     domain: CoupledChainDomain | None = None,
 ) -> FirstPassageProblem:
-    """Construct Benchmark B4: d-dimensional coupled multi-saddle ring slab problem."""
+    """Construct Benchmark B4: d-dimensional two-sided slab ring problem."""
     dom = CoupledChainDomain(d=int(d)) if domain is None else domain
     inv_sqd = 1.0 / math.sqrt(dom.d)
     sig_cache: dict[tuple[torch.device, torch.dtype], torch.Tensor] = {}
@@ -472,4 +480,72 @@ def make_coupled_ring_problem(
         is_absorbed=_absorbed,
         normal_volatility=lambda x, xi: torch.ones((len(x), 1), device=x.device, dtype=x.dtype),
         name=f"coupled_ring_{dom.d}d",
+    )
+
+
+def make_heterogeneous_multichannel_problem(
+    d: int = 8,
+    domain: B5MultiChannelDomain | None = None,
+) -> FirstPassageProblem:
+    """Construct Benchmark B5: non-reducible heterogeneous two-group multi-channel problem."""
+    dom = B5MultiChannelDomain(d=int(d)) if domain is None else domain
+    half = dom.d // 2
+    inv_sqh = 1.0 / math.sqrt(half)
+    sig_np = b5_sigma_np(dom.d, dom.rho_corr)
+    sig_cache: dict[tuple[torch.device, torch.dtype], torch.Tensor] = {}
+
+    def _vol(x: torch.Tensor, xi: torch.Tensor) -> torch.Tensor:
+        key = (x.device, x.dtype)
+        if key not in sig_cache:
+            sig_cache[key] = torch.tensor(sig_np, device=x.device, dtype=x.dtype)
+        return sig_cache[key].unsqueeze(0).expand(len(x), -1, -1)
+
+    def _psi(x: torch.Tensor, xi: torch.Tensor) -> torch.Tensor:
+        b_th = torch.clamp(xi[:, 3:4], min=1e-2)
+        s1 = torch.sum(x[:, :half], dim=-1, keepdim=True) * inv_sqh
+        s2 = torch.sum(x[:, half:], dim=-1, keepdim=True) * inv_sqh
+        d1 = torch.clamp(b_th - s1, min=0.0)
+        d2 = torch.clamp(b_th - s2, min=0.0)
+        return (d1 * d2) / torch.clamp(d1 + d2, min=1e-6)
+
+    def _sample_x(n: int, xi: torch.Tensor, rng: np.random.Generator) -> torch.Tensor:
+        b_th = xi[:, 3:4].detach().cpu().numpy()
+        s1 = rng.uniform(-0.95, 0.95, size=(n, 1)).astype(np.float32) * b_th
+        s2 = rng.uniform(-0.95, 0.95, size=(n, 1)).astype(np.float32) * b_th
+        p1 = rng.normal(0.0, 0.30, size=(n, half)).astype(np.float32)
+        p2 = rng.normal(0.0, 0.30, size=(n, half)).astype(np.float32)
+        p1 -= p1.mean(axis=-1, keepdims=True)
+        p2 -= p2.mean(axis=-1, keepdims=True)
+        x_np = np.concatenate([s1 * inv_sqh + p1, s2 * inv_sqh + p2], axis=-1)
+        return torch.from_numpy(x_np).to(device=xi.device, dtype=xi.dtype)
+
+    def _ic(x: torch.Tensor, xi: torch.Tensor, t0: float) -> tuple[torch.Tensor, torch.Tensor]:
+        p1, p2, _, _ = b5_channel_short_time_ic_torch(x, t0, xi, domain=dom)
+        pf = torch.clamp(p1 + p2 - p1 * p2, min=1e-30, max=1.0)
+        eps = torch.clamp(xi[:, 2:3], min=1e-6)
+        v_ic = torch.clamp(-eps * torch.log(pf), min=0.0)
+        return pf, v_ic
+
+    def _absorbed(x: torch.Tensor, xi: torch.Tensor) -> torch.Tensor:
+        s1 = torch.sum(x[:, :half], dim=-1) * inv_sqh
+        s2 = torch.sum(x[:, half:], dim=-1) * inv_sqh
+        return (s1 >= xi[:, 3]) | (s2 >= xi[:, 3])
+
+    return FirstPassageProblem(
+        state_dim=dom.d,
+        noise_dim=dom.d,
+        param_dim=4,
+        eps_index=2,
+        t_min=dom.t_min,
+        t_max=dom.t_max,
+        drift=lambda x, xi: b5_drift_torch(x, xi, domain=dom),
+        volatility=_vol,
+        boundary_factor=_psi,
+        sample_params=lambda n, rng: sample_parameters_b5(n, dom, rng),
+        sample_interior=_sample_x,
+        short_time_ic=_ic,
+        param_normalizer=lambda xi: normalize_params_b5(xi, dom),
+        is_absorbed=_absorbed,
+        normal_volatility=lambda x, xi: torch.ones((len(x), 1), device=x.device, dtype=x.dtype),
+        name=f"heterogeneous_multichannel_{dom.d}d",
     )

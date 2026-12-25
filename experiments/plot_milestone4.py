@@ -357,7 +357,7 @@ def _make_multisaddle_figure(plot_data: np.lib.npyio.NpzFile, out_dir: Path) -> 
 
 
 
-def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, out_dir: Path) -> None:
+def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile | dict[str, np.ndarray], metrics: dict, out_dir: Path) -> None:
     """3-panel Figure C.6 (Fig. 17): Native TikZ/PGFPlots Cross-d parity, d=8 LRE, and 4..50D tail scaling."""
     import plot_paper_schematics as pps  # noqa: E402
 
@@ -467,14 +467,29 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, o
             )
             scatter_a_cmds.append(rf"\addlegendentry{{{leg_lbl}}}")
 
-    # Panel (b): d=8 stratified LRE
+    # Panel (b): d=8 stratified LRE (recomputed directly against neutral IS when available)
     bands = [
         ("lre_1e-6_1e-5", "$10^{-6}$"),
         ("lre_1e-5_1e-4", "$10^{-5}$"),
         ("lre_1e-4_1e-3", "$10^{-4}$"),
         ("lre_1e-3_1e-1", "$10^{-3}$"),
     ]
-    tsum = metrics["evaluation"]["d8_tail_summary"]
+    tsum = {k: dict(v) for k, v in metrics["evaluation"]["d8_tail_summary"].items()}
+    if (out_dir.parent / "rev_b4_tight_neutral.json").exists() and "d8_pf_true" in plot_data:
+        pf_t8 = np.clip(np.asarray(plot_data["d8_pf_true"], dtype=float), 1e-12, 1.0)
+        lt8 = np.log10(pf_t8)
+        band_masks = [
+            ("lre_1e-6_1e-5", (pf_t8 >= 1e-6) & (pf_t8 < 1e-5)),
+            ("lre_1e-5_1e-4", (pf_t8 >= 1e-5) & (pf_t8 < 1e-4)),
+            ("lre_1e-4_1e-3", (pf_t8 >= 1e-4) & (pf_t8 < 1e-3)),
+            ("lre_1e-3_1e-1", (pf_t8 >= 1e-3) & (pf_t8 <= 1e-1)),
+        ]
+        for mkey, _ in method_specs:
+            pk = f"d8_pred_{mkey}"
+            if pk not in plot_data:
+                continue
+            err8 = np.abs(np.log10(np.clip(np.asarray(plot_data[pk], dtype=float), 1e-12, 1.0)) - lt8)
+            tsum[mkey] = {bk: float(np.mean(err8[bm])) for bk, bm in band_masks if np.any(bm)}
     lre_b_cmds: list[str] = []
     for mkey, _ in method_specs:
         if mkey not in tsum:
@@ -540,7 +555,7 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, o
             rf"\addplot[black!55,densely dashed,line width=0.95pt,mark=none,forget plot] coordinates {{{rcoords}}};"
         )
         lre_c_cmds.append(
-            r"\node[anchor=west,font=\fontsize{4.9}{5.7}\selectfont,fill=white,fill opacity=0.88,text opacity=1,text=black!80,inner sep=0.6pt] at (axis cs:21.5,0.036) {1-D OU PDE};"
+            r"\node[anchor=south east,font=\fontsize{4.9}{5.7}\selectfont,fill=white,fill opacity=0.90,text opacity=1,text=black!80,inner sep=0.6pt] at (axis cs:44,0.039) {1-D OU PDE};"
         )
     for mkey in ["vanilla_bke", "ce_hjb", "score_logpde", "deepokan_hjb", "piratenet_hjb_hardbc", "score_logpde_hardbc", "ld_full"]:
         ds_m = [d for d in dims if mkey in dim_maps[d]]
@@ -594,7 +609,7 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, o
   at={(1.34cm,1.20cm)},width=3.80cm,height=4.38cm,
   xmin=-6.2,xmax=0.1,ymin=-6.50,ymax=0.35,
   xtick={-6,-4,-2,0},ytick={-6,-4,-2,0},
-  xlabel={SuS Reference $\log_{10} P_f^{\mathrm{SuS}}$},
+  xlabel={Neutral IS Reference $\log_{10} P_f^{\mathrm{IS}}$},
   ylabel={Predicted $\log_{10}\hat{P}_f$},
   xlabel style={at={(axis description cs:0.5,-0.15)},anchor=north},
   ylabel style={at={(axis description cs:-0.21,0.5)},anchor=south},
@@ -626,7 +641,7 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, o
   mresult,
   at={(6.62cm,1.20cm)},width=4.00cm,height=4.38cm,
   ymode=log,log basis y=10,
-  xmin=-0.22,xmax=3.18,ymin=0.0105,ymax=15.0,
+  xmin=-0.22,xmax=3.18,ymin=0.0075,ymax=15.0,
   xtick={0,1,2,3},
   xticklabels={{$10^{-6}$},{$10^{-5}$},{$10^{-4}$},{$10^{-3}$}},
   ytick={0.01,0.1,1,10},
@@ -636,9 +651,9 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, o
   xlabel style={at={(axis description cs:0.5,-0.15)},anchor=north},
   ylabel style={at={(axis description cs:-0.21,0.5)},anchor=south},
 ]
-\draw[mgrey,dashed,line width=0.55pt] (axis cs:1.50,0.0105) -- (axis cs:1.50,15.0);
+\draw[mgrey,dashed,line width=0.55pt] (axis cs:1.50,0.0075) -- (axis cs:1.50,15.0);
 \draw[mgrey,dashed,line width=0.60pt] (axis cs:-0.22,0.10) -- (axis cs:3.18,0.10);
-\node[anchor=north east,font=\fontsize{5.6}{6.5}\selectfont\bfseries,fill=none,text opacity=1,inner sep=1.0pt] at (axis cs:3.12,0.092) {0.10 decade};
+\node[anchor=south east,font=\fontsize{5.4}{6.3}\selectfont\bfseries,fill=white,fill opacity=0.90,text opacity=1,inner sep=0.8pt] at (axis cs:3.12,0.115) {0.10 decade};
 @LRE_B@
 \end{axis}
 
@@ -1107,7 +1122,24 @@ def main() -> None:
     fig_dir.mkdir(parents=True, exist_ok=True)
 
     metrics = json.loads((results_dir / "milestone4_metrics.json").read_text(encoding="utf-8"))
-    plot_data = np.load(results_dir / "milestone4_plot_data.npz")
+    plot_data_raw = np.load(results_dir / "milestone4_plot_data.npz")
+    plot_data = {k: plot_data_raw[k] for k in plot_data_raw.files}
+    neutral_p = results_dir / "rev_b4_tight_neutral.json"
+    if neutral_p.exists():
+        nd_by_dim = json.loads(neutral_p.read_text(encoding="utf-8"))["by_dim"]
+        for d_i in (4, 8, 10, 20, 50):
+            dk = f"d{d_i}"
+            if dk in nd_by_dim and f"{dk}_pf_true" in plot_data:
+                plot_data[f"{dk}_pf_true"] = np.asarray(nd_by_dim[dk]["pf_neutral_is"], dtype=float)
+        fp_b4 = results_dir / "revision_fp_b4_seed42.npz"
+        if fp_b4.exists():
+            fpd = np.load(fp_b4, allow_pickle=False)
+            plot_data["d8_pred_score_logpde_hardbc"] = fpd["pred_score_logpde_hardbc"]
+            plot_data["d8_pred_piratenet_hjb_hardbc"] = fpd["pred_piratenet_hjb_hardbc"]
+        fp_ch = results_dir / "revision_fp_cheby_b4_seed42.npz"
+        if fp_ch.exists():
+            fpc = np.load(fp_ch, allow_pickle=False)
+            plot_data["d8_pred_deepokan_hjb"] = fpc["pred_cheby_deepokan_hjb"]
 
     _make_multisaddle_figure(plot_data, fig_dir)
     _make_tail_and_dims_figure(plot_data, metrics, fig_dir)
