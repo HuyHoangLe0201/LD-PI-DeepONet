@@ -603,7 +603,7 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
 \end{{axis}}
 
 % Equation (a) + interpretive micro-note
-\node[eq] at (4.07,8.02) {{$\partial_t V - f\cdot\nabla_x V + \tfrac{{1}}{{2}}\|\Sigma^\top\nabla_x V\|_2^2 - \tfrac{{\varepsilon}}{{2}}\mathrm{{tr}}(D_\Sigma\nabla_x^2 V)=0,\quad V|_{{\partial D}}=0$}};
+\node[eq] at (4.07,8.02) {{$\partial_t V - f\cdot\nabla_x V - \tfrac{{\varepsilon}}{{2}}\mathrm{{tr}}(D_\Sigma\nabla_x^2 V) + \tfrac{{1}}{{2}}\nabla_x V^\top D_\Sigma\nabla_x V=0,\quad V|_{{\partial D}}=0$}};
 \node[font=\fontsize{{6.4}}{{7.7}}\selectfont] at (4.14,7.58) {{$\mathcal{{L}}_{{\mathrm{{BKE}}}}[P_f]=0 \mapsto \mathcal{{R}}_{{\mathrm{{HJB}}}}[V]=0$ keeps $\mathcal{{O}}(1)$ basin gradients; filled: $V$, open: $P_f$.}};
 
 
@@ -634,11 +634,11 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
 \draw[wire,line width=0.52pt] (2.06,3.69)--(2.06,3.87) (3.10,3.69)--(3.10,3.87);
 \node[tinytext,below] at (2.58,3.72) {{$d_n$}};
 
-% Outward drift vector v_n, mirrored image drift -v_n, and unit normal n
+% Outward drift vector vbar_n, mirrored image drift -vbar_n, and unit normal n
 \draw[arr,mamber,line width=0.80pt] (0.94,4.26)--(1.62,4.26);
-\node[tinytext,below] at (1.36,4.22) {{$v_n$}};
+\node[tinytext,below] at (1.36,4.22) {{$\bar{{v}}_n$}};
 \draw[arr,mblue!80!black,densely dashed,line width=0.76pt] (3.10,4.26)--(2.42,4.26);
-\node[tinytext,below] at (2.74,4.22) {{$-v_n$}};
+\node[tinytext,below] at (2.74,4.22) {{$-\bar{{v}}_n$}};
 \draw[arr,morange!85!black,line width=0.72pt] (2.02,5.62)--(2.44,5.62);
 \node[tinytext,anchor=north] at (2.40,5.56) {{$\mathbf{{n}}$}};
 
@@ -652,7 +652,7 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
 \draw[fill=mamber,draw=black,line width=0.50pt] (2.02,5.62) circle[radius=1.35pt];
 \node[tinytext,fill=white,fill opacity=0.88,text opacity=1,inner sep=0.6pt,anchor=east] at (1.78,5.78) {{$x_\tau\in\partial D$}};
 
-\node[tinytext,align=center] at (3.08,6.00) {{$e^{{2d_n v_n/\varepsilon}}$}};
+\node[tinytext,align=center] at (3.08,6.00) {{$e^{{2d_n \bar{{v}}_n/\varepsilon}}$}};
 \draw[wire,mblue!70,densely dotted] (2.94,5.82)--(2.66,5.32);
 \node[tinytext,align=center] at (2.04,2.94) {{Reflection on $[0,t_0]$: $x_0^\ast = x_0 + 2 d_n\mathbf{{n}}$}};
 
@@ -695,11 +695,11 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
 \node[tinytext,anchor=west,inner sep=0.6pt] at (8.00,5.7267) {{$1$}};
 
 % Equation (b) — shifted right & slightly tighter so leading V is never clipped
-\node[font=\fontsize{{5.1}}{{6.4}}\selectfont,align=center] at (4.18,1.86) {{$V_{{\mathrm{{IG}}}}(d_n,v_n,t_0)=-\varepsilon\log\!\Big[\Phi_{{\mathcal{{N}}}}\!\Big(\tfrac{{-d_n+v_n t_0}}{{\sqrt{{\varepsilon t_0}}}}\Big)+e^{{\frac{{2d_n v_n}}{{\varepsilon}}}}\Phi_{{\mathcal{{N}}}}\!\Big(\tfrac{{-d_n-v_n t_0}}{{\sqrt{{\varepsilon t_0}}}}\Big)\Big]\;(\sigma_n{{=}}1)$}};
+\node[font=\fontsize{{5.1}}{{6.4}}\selectfont,align=center] at (4.18,1.86) {{$V_{{\mathrm{{IG}}}}(d_n,\bar{{v}}_n,t_0)=-\varepsilon\log\!\Big[\Phi_{{\mathcal{{N}}}}\!\Big(\tfrac{{-d_n+\bar{{v}}_n t_0}}{{\sqrt{{\varepsilon t_0}}}}\Big)+e^{{\frac{{2d_n \bar{{v}}_n}}{{\varepsilon}}}}\Phi_{{\mathcal{{N}}}}\!\Big(\tfrac{{-d_n-\bar{{v}}_n t_0}}{{\sqrt{{\varepsilon t_0}}}}\Big)\Big]\;(\sigma_n{{=}}1)$}};
 
 
 % ==================== PANEL (c): THEOREM 1 IDENTITY & VARIANCE COLLAPSE ====================
-\node[head] at (8.42,13.10) {{(c) Pathwise identity \& variance collapse (Thm.~1)}};
+\node[head] at (8.42,13.10) {{(c) Pathwise identity \& Mode~B variance (Thms.~1--2)}};
 
 % --- c-top: Space-time Girsanov tube ---
 \draw[mathaxis] (9.12,7.62)--(15.96,7.62) node[below left,tinytext,inner sep=1pt] at (15.96,7.58) {{$s$}};
@@ -751,7 +751,7 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
 \node[tinytext,anchor=west] at (13.78,10.55) {{$\tilde{{\mathbb{{P}}}}$ tube}};
 
 % On-tube HJB residual integral pointer
-\node[tinytext,anchor=south] (rhjb) at (10.86,10.02) {{$\tfrac{{1}}{{\varepsilon}}\!\int_0^{{\tau_D\wedge T}}\!\mathcal{{R}}_{{\mathrm{{HJB}}}}\,\mathrm{{d}}s$}};
+\node[tinytext,anchor=south] (rhjb) at (10.86,10.02) {{$\tfrac{{1}}{{\varepsilon}}\!\int_0^{{\tau_\eta}}\!\mathcal{{R}}_{{\mathrm{{HJB}}}}\,\mathrm{{d}}s$}};
 \draw[wire,mteal!80!black,densely dotted] (rhjb.south)--(11.35,9.26);
 
 % Uncontrolled P trajectory (trapped)
@@ -775,7 +775,7 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
 
 % --- Vertical projection bridge ---
 \draw[arr,mteal!85!black,line width=0.85pt] (12.40,7.22)--(12.40,6.32);
-\node[tinytext,fill=white,inner sep=1.2pt] at (12.40,6.78) {{$\delta_{{\mathrm{{BC}}}},\delta_{{\mathrm{{IC}}}}=0,\;\mathcal{{R}}_{{\mathrm{{HJB}}}}\to 0$ on tube}};
+\node[tinytext,fill=white,fill opacity=1.0,text opacity=1.0,inner sep=1.8pt] at (12.40,6.78) {{$\delta_{{\mathrm{{BC}}}},\delta_{{\mathrm{{IC}}}}\to 0,\;\overline{{\mathcal{{R}}}}_{{\mathrm{{HJB}}}}\to 0$ on tube}};
 
 % --- c-bottom: Variance collapse on log(Y_hat) ---
 \draw[mathaxis] (9.12,3.38)--(15.96,3.38);
@@ -799,24 +799,24 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
 \draw[fill=mteal,draw=white,line width=0.45pt] (13.65,3.38) circle[radius=1.35pt];
 \draw[wire] (13.65,3.38)--(13.65,3.26);
 \node[tinytext] at (13.65,3.08) {{$\log P_f(x_0,T)$}};
-\node[tinytext,align=center,anchor=south] at (14.48,5.44) {{Optimal tube\\($\mathrm{{Var}}_{{\tilde{{\mathbb{{P}}}}}}(\hat{{Y}})=0$)}};
+\node[tinytext,align=center,anchor=south] at (14.48,5.44) {{Doob limit ($\tilde{{p}}_{{\mathrm{{hit}}}}{{=}}1$)\\($\mathrm{{Var}}_{{\tilde{{\mathbb{{P}}}}}}(\hat{{Y}})=0$)}};
 
 % End-tick spread caliper below log Y_hat axis + vertical projection drops (Corollaries 1-2)
 \draw[morange!55,densely dotted,line width=0.45pt] (9.48,3.38)--(9.48,2.62) (14.62,3.38)--(14.62,2.62);
 \draw[wire,morange!85!black,line width=0.60pt] (9.48,2.62)--(14.62,2.62);
 \draw[wire,morange!85!black,line width=0.52pt] (9.48,2.53)--(9.48,2.71) (14.62,2.53)--(14.62,2.71);
-\node[tinytext] at (12.05,2.40) {{spread $\propto \|\mathcal{{R}}_{{\mathrm{{HJB}}}}\|_{{L^2(\tilde{{\mathbb{{P}}}})}}/\varepsilon$ (Thm.~1)}};
+\node[tinytext] at (12.05,2.40) {{hit log-spread $\mathcal{{E}}_{{\tau_D}}^{{\mathrm{{hit}}}}$ (Thm.~2b)}};
 
-% Equation (c): 3-Term Truncated [t_min, T] Identity (A)
-\node[font=\fontsize{{5.5}}{{6.7}}\selectfont] at (12.42,1.86) {{$\hat{{Y}} = \mathbf{{1}}_{{\{{\sigma=\tau_D\}}}}\tfrac{{d\mathbb{{P}}}}{{d\tilde{{\mathbb{{P}}}}}}\big|_{{\mathcal{{F}}_\sigma}} = \hat{{P}}_f(x_0,T)\exp\!\big(\tfrac{{\delta_{{\mathrm{{BC}}}}+\delta_{{\mathrm{{IC}}}}}}{{\varepsilon}} + \tfrac{{1}}{{\varepsilon}}\!\int_0^{{\sigma}}\!\mathcal{{R}}_{{\mathrm{{HJB}}}}\,\mathrm{{d}}s\big)$}};
+% Equation (c): 3-Term Truncated [t_min, T] Identity (Theorem 1, Eqs. 9-10)
+\node[font=\fontsize{{5.25}}{{6.4}}\selectfont] at (12.42,1.86) {{$\mathcal{{E}}_{{\tau_\eta}} = \tfrac{{1}}{{\varepsilon}}\big(\delta_{{\mathrm{{BC}}}}\mathbf{{1}}_{{\{{\tau_D\le T-\eta\}}}}+\delta_{{\mathrm{{IC}}}}\mathbf{{1}}_{{\{{\tau_D>T-\eta\}}}}\big) + \tfrac{{1}}{{\varepsilon}}\!\int_0^{{\tau_\eta}}\!\mathcal{{R}}_{{\mathrm{{HJB}}}}\,\mathrm{{d}}s + \delta_{{\mathrm{{LT}}}},\;\; \tfrac{{P_f}}{{\hat{{P}}_f}} = \mathbb{{E}}_{{\tilde{{\mathbb{{P}}}}}}[e^{{\mathcal{{E}}_{{\tau_\eta}}}}]$}};
 
 % ==================== FULL-WIDTH BOOKTABS FOOTER ====================
 \draw[wire,line width=0.60pt] (0.12,1.32)--(16.39,1.32);
-\node[font=\fontsize{{5.6}}{{6.8}}\selectfont] at (8.255,0.86) {{$\mathrm{{Var}}_{{\tilde{{\mathbb{{P}}}}}}(\hat{{Y}}) = \begin{{cases}} 0, & \delta_{{\mathrm{{BC}}}}=0\;\wedge\;\delta_{{\mathrm{{IC}}}}=0\;\wedge\;\mathcal{{R}}_{{\mathrm{{HJB}}}}(\tilde{{X}}_s,T-s)=0\;\text{{on }}\tilde{{\mathbb{{P}}}}\text{{-tube (no local-time gap)}}, \\ > 0, & \text{{varying soft-BC (osc}}>0\text{{), }}\delta_{{\mathrm{{IC}}}}\text{{ mismatch, or nonzero on-tube }}\mathcal{{R}}_{{\mathrm{{HJB}}}}\text{{ (Thm.~1)}}. \end{{cases}}$}};
+\node[font=\fontsize{{5.35}}{{6.6}}\selectfont,align=center] at (8.255,0.86) {{Thm.~1 ($\tau_\eta{{=}}\tau_D{{\wedge}}(T{{-}}\eta)$): $\mathbb{{E}}_{{\tilde{{\mathbb{{P}}}}}}[\mathcal{{E}}_{{\tau_\eta}}] \le \log(P_f/\hat{{P}}_f) \le \mathbb{{E}}_{{\mathbb{{P}}^\ast}}[\mathcal{{E}}_{{\tau_\eta}}]$;\quad Thm.~2 ($\hat{{Y}}{{=}}\mathbf{{1}}_{{\{{\tau_D\le T\}}}}L_{{\tau_D}}$): $\mathbb{{E}}_{{\tilde{{\mathbb{{P}}}}}}[\hat{{Y}}^2]/P_f^2 = \tfrac{{1}}{{\tilde{{p}}_{{\mathrm{{hit}}}}}}\,\mathbb{{E}}[e^{{2\mathcal{{E}}_{{\tau_D}}^{{\mathrm{{hit}}}}}}\!\mid\!\tau_D{{\le}}T]/\mathbb{{E}}[e^{{\mathcal{{E}}_{{\tau_D}}^{{\mathrm{{hit}}}}}}\!\mid\!\tau_D{{\le}}T]^2 \ge 1/\tilde{{p}}_{{\mathrm{{hit}}}}$ ($\to 1$ as $\eta{{\downarrow}}0$).}};
 % Bottom footer removed (caption owned by LaTeX)
 
 \end{{pgfinterruptboundingbox}}
-\path[use as bounding box] (0,0) rectangle (16.51,{h_cm:.2f});
+\useasboundingbox (0,0) rectangle (16.51,{h_cm:.2f});
 \end{{tikzpicture}}
 \end{{document}}
 """
@@ -985,7 +985,7 @@ def generate_mechanism_caustic_stde_tube(results_dir: Path, out_dir: Path) -> No
 
 
 % ==================== PANEL (b): SPLIT RADEMACHER-SIGMA STDE ====================
-\node[head] at (8.42,13.10) {{(b) Doubly unbiased split Rademacher--$\Sigma$ STDE}};
+\node[head] at (8.42,13.10) {{(b) Conditionally unbiased split STDE (Prop.~2)}};
 
 % --- b-left: Orthogonal split Rademacher probe lattice + 1D bias-shift axis (frameless) ---
 \node[font=\fontsize{{6.9}}{{10.2}}\selectfont,align=center,text width=3.74cm] (adj) at (10.38,12.22) {{Adjoint $\nabla_x\hat{{V}}_\Phi$, $\;\boldsymbol{{\eta}}\in\{{\pm 1\}}^q$\\$\mathbb{{E}}[(\Sigma\boldsymbol{{\eta}})(\Sigma\boldsymbol{{\eta}})^\top]=D_\Sigma$}};
@@ -1053,7 +1053,7 @@ def generate_mechanism_caustic_stde_tube(results_dir: Path, out_dir: Path) -> No
 \draw[<->,mamber,line width=0.72pt] (axis cs:46,10.5)--(axis cs:46,43.5);
 \draw[fill=white,draw=morange,line width=0.65pt] (axis cs:46,46) circle[radius=1.35pt];
 \draw[fill=mteal,draw=white,line width=0.45pt] (axis cs:46,8) circle[radius=1.35pt];
-\node[tinytext,fill=white,inner sep=0.8pt,align=right,anchor=east] at (axis cs:44.5,22.0) {{$\mathcal{{O}}(d/K)$\\speedup}};
+\node[tinytext,fill=white,inner sep=0.8pt,align=right,anchor=east] at (axis cs:44.5,22.0) {{$d/K\times$ fewer\\sweeps}};
 
 \node[tinytext,anchor=south east] at (axis cs:38,39) {{Autograd $d$ sweeps}};
 \node[tinytext,anchor=north] at (axis cs:29.5,6.6) {{Split STDE $K$ sweeps}};
@@ -1168,7 +1168,7 @@ def generate_mechanism_caustic_stde_tube(results_dir: Path, out_dir: Path) -> No
 % Bottom footer removed (caption owned by LaTeX)
 
 \end{{pgfinterruptboundingbox}}
-\path[use as bounding box] (0,0) rectangle (16.51,{h_cm:.2f});
+\useasboundingbox (0,0) rectangle (16.51,{h_cm:.2f});
 \end{{tikzpicture}}
 \end{{document}}
 """

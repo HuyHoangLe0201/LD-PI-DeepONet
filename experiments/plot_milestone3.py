@@ -352,7 +352,7 @@ def _make_rul_corridor_figure(
   xmin=-0.55,xmax=1.32,ymin=-2.55,ymax=2.65,
   xtick={-0.5,0.0,0.5,1.0},
   ytick={-2,-1,0,1,2},
-  xlabel={Log-crack $x_1 = \log(a/a_0)$},
+  xlabel={Log-crack $x_1$},
   ylabel={Stochastic load $x_2$},
   xlabel style={at={(axis description cs:0.5,-0.14)},anchor=north},
   ylabel style={at={(axis description cs:-0.20,0.5)},anchor=south},
@@ -659,7 +659,7 @@ def _make_fpft_and_breakeven_figure(plot_data: np.lib.npyio.NpzFile, metrics: di
 \addlegendentry{FI-PINNs}
 
 \addplot[black,densely dotted,line width=1.25pt] coordinates {@REF_A@};
-\addlegendentry{Rect.\ PDE Ref.}
+\addlegendentry{ADI PDE Ref.}
 
 \addplot[morange,dashed,line width=0.92pt,opacity=0.74] coordinates {@DON_A@};
 \addlegendentry{DONIS}

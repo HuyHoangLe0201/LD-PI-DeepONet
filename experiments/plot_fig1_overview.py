@@ -2333,7 +2333,7 @@ def generate_fig1_architecture(results_dir: Path, out_dir: Path, lat_lo: float, 
 % Left formula expressions (frameless)
 \node[tinytext] at (12.78,3.62) {$d_{\mathrm{eff}} = c_G\sigma_n\sqrt{\varepsilon\Delta t}$};
 \node[tinytext] at (12.78,3.08) {$\hat{P}_f^{\mathrm{IS}}\pm\mathrm{SE}$ via $\hat{Y}_i$};
-\node[tinytext] at (12.78,2.52) {$\mathrm{Var}_{\tilde{\mathbb{P}}}(\hat{Y})\to 0$};
+\node[tinytext] at (12.78,2.52) {$\mathrm{Var}_{\tilde{\mathbb{P}}}(\hat{Y})\ll\mathrm{Var}_{\mathrm{CMC}}$};
 \draw[arr,mteal,line width=0.72pt] (13.86,3.08)--(14.22,3.08);
 
 % Right mini IS convergence funnel
@@ -2368,7 +2368,7 @@ def generate_fig1_architecture(results_dir: Path, out_dir: Path, lat_lo: float, 
 \draw[arr,mteal,line width=0.80pt] (11.26,5.76)--(11.74,5.76);
 % Online branch -> 3c Mode B formulas (aligned on y = 3.08 centerline)
 \draw[arr,mteal,line width=0.80pt] (11.26,5.76)--(11.26,3.08)--(11.70,3.08);
-\node[font=\fontsize{5.8}{6.8}\selectfont,fill=white,fill opacity=1.0,text opacity=1.0,inner sep=0.8pt] at (11.26,4.52) {$\hat{V}_\Phi$};
+\node[font=\fontsize{5.8}{6.8}\selectfont,fill=white,fill opacity=1.0,text opacity=1.0,inner sep=0.8pt] at (11.26,4.52) {$\nabla_x\hat{V}_\Phi$};
 
 % ==================== BOTTOM OFFLINE PHASE-2 FEEDBACK RAIL ====================
 \draw[black!18,line width=0.35pt] (0.36,1.94)--(16.22,1.94);
@@ -2590,8 +2590,8 @@ def generate_fig2_empirical(
     key_items = [
         ("mgrey", "mark=*,mark size=1.40pt,mark options={solid,fill=mgrey,draw=white,line width=0.35pt}", "Linear BKE", 0.30),
         ("morange", "mark=square*,mark size=1.35pt,mark options={solid,fill=morange,draw=white,line width=0.35pt}", "Soft-BC / DONIS", 2.38),
-        ("mblue", "mark=triangle*,mark size=1.55pt,mark options={solid,fill=mblue,draw=white,line width=0.35pt}", "Hard-BC Log-PDE", 4.92),
-        ("mteal", "mark=star,mark size=2.25pt,mark options={solid,fill=mteal,draw=mteal!65!black,line width=0.45pt}", "\\textbf{LD-PI-DeepONet}", 7.64),
+        ("mblue", "mark=triangle*,mark size=1.55pt,mark options={solid,fill=mblue,draw=white,line width=0.35pt}", "Hard-BC HJB / Log-PDE", 4.74),
+        ("mteal", "mark=star,mark size=2.25pt,mark options={solid,fill=mteal,draw=mteal!65!black,line width=0.45pt}", "\\textbf{LD-PI-DeepONet}", 7.78),
         ("black", "mark=*,mark size=1.40pt,mark options={fill=white,draw=black,line width=0.55pt}", "CMC", 10.74),
         ("mamber", "mark=diamond*,mark size=1.70pt,mark options={fill=mamber,draw=white,line width=0.35pt}", "SuS", 12.16),
         ("mteal", "mark=o,mark size=1.40pt,mark options={fill=white,draw=mteal,line width=0.65pt}", "Seeds", 13.42),
@@ -2736,7 +2736,7 @@ def generate_fig2_empirical(
 \node[eq] at (8.10,7.80) {{$|\partial_x V|/|\partial_x P_f|=\varepsilon/P_f\sim\varepsilon e^{{V/\varepsilon}}$}};
 
 % Operator a2 -> a3
-\draw[arr,mamber,line width=0.75pt] (10.22,10.70)--node[above,tinytext,black]{{$-\varepsilon\log$}}(10.74,10.70);
+\draw[arr,mamber,line width=0.75pt] (10.22,10.70)--node[above,tinytext,black]{{$-D_\Sigma\nabla_x$}}(10.74,10.70);
 
 % --- a3: Native TikZ Isometric Dual Quotient Planes (zero digits) ---
 \begin{{scope}}[shift={{(10.92,8.46)}}]
@@ -2793,7 +2793,7 @@ def generate_fig2_empirical(
 \draw[black!55,densely dashed,line width=0.60pt] (axis cs:0.10,0.45)--(axis cs:0.10,4.55);
 \draw[black!45,dotted,line width=0.55pt] (axis cs:1.0,0.45)--(axis cs:1.0,4.55);
 \node[tinytext,anchor=south,inner sep=1pt] at (axis cs:0.021,4.58) {{precision zone}};
-\node[tinytext,anchor=south,inner sep=1pt] at (axis cs:4.0,4.58) {{\textit{{tail collapse}}}};
+\node[tinytext,anchor=south,inner sep=1pt] at (axis cs:4.0,4.58) {{tail collapse}};
 
 \draw[black!14,line width=0.35pt] (axis cs:0.0045,1)--(axis cs:16.0,1);
 \draw[black!14,line width=0.35pt] (axis cs:0.0045,2)--(axis cs:16.0,2);
@@ -2846,7 +2846,7 @@ x y ep em\\
 \node[eq] at (11.64,2.14) {{$\mathrm{{VRF}}=\mathrm{{Var}}_{{\mathrm{{CMC}}}}/\mathrm{{Var}}_{{\tilde{{\mathbb{{P}}}}}},\quad\tilde{{f}}=f-D_\Sigma\nabla_x\hat{{V}}_\Phi$}};
 
 % --- Symbolic ESS Bar Column ---
-\node[tinytext,anchor=south,inner sep=1pt] at (15.44,6.36) {{\textbf{{\textit{{ESS}}}}}};
+\node[tinytext,anchor=south,inner sep=1pt] at (15.44,6.36) {{\textbf{{ESS}}}};
 \draw[wire,mgrey!80,line width=0.45pt] (14.88,3.42)--(14.88,6.12);
 \draw[wire,black!45,line width=0.45pt] (14.88,3.28)--(16.00,3.28) (14.88,3.28)--(14.88,3.21) (16.00,3.28)--(16.00,3.21);
 \node[font=\fontsize{{6.4}}{{7.8}}\selectfont,anchor=north,inner sep=1pt] at (14.88,3.18) {{$0\%$}};
@@ -2861,7 +2861,7 @@ x y ep em\\
 % Bottom footer removed (caption owned by LaTeX)
 
 \end{{pgfinterruptboundingbox}}
-\path[use as bounding box] (0,0) rectangle (16.51,13.65);
+\useasboundingbox (0,0) rectangle (16.51,13.65);
 \end{{tikzpicture}}
 \end{{document}}
 """

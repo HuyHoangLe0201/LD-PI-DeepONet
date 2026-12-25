@@ -244,7 +244,7 @@ def _make_multisaddle_figure(plot_data: np.lib.npyio.NpzFile, out_dir: Path) -> 
 
 \node[draw=none,fill=white,fill opacity=0.88,text opacity=1,
       inner sep=1.4pt,font=\fontsize{5.9}{6.8}\selectfont\bfseries]
-  at (axis cs:0.0,0.77) {Flux split: @SYM_POS@\% / @SYM_NEG@\%};
+  at (axis cs:0.0,0.77) {20-path split: @SYM_POS@\% / @SYM_NEG@\%};
 \end{axis}
 
 % Panel (b): Asymmetric multi-saddle corridors
@@ -270,7 +270,7 @@ def _make_multisaddle_figure(plot_data: np.lib.npyio.NpzFile, out_dir: Path) -> 
 
 \node[draw=none,fill=white,fill opacity=0.88,text opacity=1,
       inner sep=1.4pt,font=\fontsize{5.9}{6.8}\selectfont\bfseries]
-  at (axis cs:0.0,0.77) {Flux split: @ASYM_POS@\% / @ASYM_NEG@\%};
+  at (axis cs:0.0,0.77) {20-path split: @ASYM_POS@\% / @ASYM_NEG@\%};
 \end{axis}
 
 % Panel (c): 100% vector channel branching ratio
@@ -555,7 +555,7 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile | dict[str, np.nd
             rf"\addplot[black!55,densely dashed,line width=0.95pt,mark=none,forget plot] coordinates {{{rcoords}}};"
         )
         lre_c_cmds.append(
-            r"\node[anchor=east,font=\fontsize{4.9}{5.7}\selectfont,fill=white,fill opacity=0.90,text opacity=1,text=black!80,inner sep=0.6pt] at (axis cs:48,0.025) {1-D OU PDE};"
+            r"\node[anchor=east,font=\fontsize{5.6}{6.5}\selectfont,fill=white,fill opacity=0.90,text opacity=1,text=black!80,inner sep=0.6pt] at (axis cs:48,0.025) {1-D OU PDE};"
         )
     for mkey in ["vanilla_bke", "ce_hjb", "score_logpde", "deepokan_hjb", "piratenet_hjb_hardbc", "score_logpde_hardbc", "ld_full"]:
         ds_m = [d for d in dims if mkey in dim_maps[d]]
@@ -808,7 +808,7 @@ def _make_stde_scaling_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, ou
 \begin{tikzpicture}
 \useasboundingbox (0,0) rectangle (16.51cm,7.00cm);
 
-\node[head] at (0.25cm,6.62cm) {(a) STDE $O(1)$ step-time scaling};
+\node[head] at (0.25cm,6.62cm) {(a) Constant-sweep STDE step timing};
 \node[head] at (8.55cm,6.62cm) {(b) Amortized query break-even ($d=8$)};
 
 \begin{axis}[
