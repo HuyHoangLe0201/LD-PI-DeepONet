@@ -2074,10 +2074,10 @@ def generate_fig1_architecture(results_dir: Path, out_dir: Path, lat_lo: float, 
 
     # Mini-curve coordinates inside 1b (monotone tanh & macro-masked RFF)
     s_u = np.linspace(-1.0, 1.0, 33)
-    tanh_x = 1.32 + 0.78 * s_u
+    tanh_x = 1.40 + 0.76 * s_u
     tanh_y1 = 5.36 + 0.24 * np.tanh(2.1 * s_u)
     tanh_y2 = 5.36 + 0.24 * np.tanh(1.1 * (s_u + 0.15))
-    rff_x = 3.74 + 0.78 * s_u
+    rff_x = 3.74 + 0.76 * s_u
     rff_y1 = 5.36 + 0.18 * np.cos(4.6 * s_u)
     rff_y2 = 5.36 + 0.13 * np.sin(3.4 * s_u)
 
@@ -2096,12 +2096,12 @@ def generate_fig1_architecture(results_dir: Path, out_dir: Path, lat_lo: float, 
 
     # Mini-curve coordinates inside 3b (Mode A FPFT density) & 3c (Mode B IS band)
     t_m = np.linspace(0.0, 1.0, 37)
-    fpft_x = 11.76 + 1.82 * t_m
+    fpft_x = 14.34 + 1.66 * t_m
     fpft_ref = 5.10 + 1.24 * np.exp(-((t_m - 0.68) / 0.25) ** 2)
     fpft_hat = 5.10 + 1.24 * np.exp(-((t_m - 0.69) / 0.245) ** 2)
     fpft_fill = _coords(fpft_x, fpft_hat) + " " + f"({float(fpft_x[-1]):.4f},5.1000) ({float(fpft_x[0]):.4f},5.1000)"
 
-    is_x = 11.76 + 1.82 * t_m
+    is_x = 14.34 + 1.66 * t_m
     env = 0.42 * np.exp(-2.8 * t_m) + 0.04
     rng_m = np.random.default_rng(7)
     is_mean = 3.08 + 0.22 * env * np.sin(14.0 * t_m + 0.4) + 0.06 * env * rng_m.normal(size=t_m.size)
@@ -2109,87 +2109,92 @@ def generate_fig1_architecture(results_dir: Path, out_dir: Path, lat_lo: float, 
     is_lo = 3.08 - env
     is_band = _coords(is_x, is_hi) + " " + _coords(is_x[::-1], is_lo[::-1])
 
-    h_cm = 11.07
+    h_cm = 11.32
     tex_body = r"""
 \begin{document}
 \noindent\begin{tikzpicture}[x=1cm,y=1cm]
 \begin{pgfinterruptboundingbox}
 
 % ==================== THREE-COLUMN HEADERS ====================
-\node[head] at (0.12,10.74) {(I) Multiscale conditioning};
-\node[head] at (5.42,10.74) {(II) Caustic LSE operator \& split STDE};
-\node[head] at (11.56,10.74) {(III) Corridor \& dual inference};
+\node[head] at (0.36,10.98) {(I) Multiscale conditioning};
+\node[head] at (5.48,10.98) {(II) Caustic LSE operator \& split STDE};
+\node[head] at (11.56,10.98) {(III) Corridor \& dual inference};
 
 % ==================== COLUMN I: MULTISCALE CONDITIONING ====================
 % --- 1a: Cole-Hopf Branch MLP ---
-\draw[black!24,line width=0.38pt] (0.12,9.92)--(4.94,9.92);
-\node[tinytext,anchor=west] at (0.12,10.11) {\textbf{1a. Cole--Hopf branch MLP}};
-\node[tinytext,anchor=east] at (4.94,10.11) {$\tilde{\boldsymbol{\xi}}\in\mathbb{R}^{d_\xi}$};
+\draw[black!24,line width=0.38pt] (0.36,10.16)--(4.84,10.16);
+\node[tinytext,anchor=west] at (0.36,10.35) {\textbf{1a. Cole--Hopf branch MLP}};
+\node[tinytext,anchor=east] at (4.84,10.35) {$\tilde{\boldsymbol{\xi}}\in\mathbb{R}^{d_\xi}$};
 
-\node[tinytext,inner xsep=0.9mm,inner ysep=0.9mm] (br_in) at (0.56,8.79) {$\tilde{\boldsymbol{\xi}}$};
-\node[fwbox,draw=black!60,line width=0.42pt,text width=1.24cm,inner xsep=0.9mm,inner ysep=0.8mm] (br_mlp) at (1.96,8.79) {Branch MLP\\$\phi_{\mathrm{br}}(\tilde{\boldsymbol{\xi}})$};
-\node[tinytext,align=center,text width=1.42cm,inner xsep=0.8mm,inner ysep=0.7mm] (br_coef) at (3.98,9.34) {$\mathbf{b}_m,\,b_{0,m},\,\boldsymbol{\ell}$};
-\node[tinytext,align=center,text width=1.42cm,inner xsep=0.8mm,inner ysep=0.7mm] (br_gate) at (3.98,8.22) {gates $(\mathbf{c}_u,\mathbf{c}_v)$};
+\node[tinytext,inner xsep=0.7mm,inner ysep=0.8mm] (br_in) at (0.70,8.79) {$\tilde{\boldsymbol{\xi}}$};
+\node[fwbox,draw=black!60,line width=0.42pt,text width=1.18cm,inner xsep=0.8mm,inner ysep=0.8mm] (br_mlp) at (2.02,8.79) {Branch MLP\\$\phi_{\mathrm{br}}(\tilde{\boldsymbol{\xi}})$};
+\node[tinytext,align=center,text width=1.34cm,inner xsep=0.6mm,inner ysep=0.6mm] (br_coef) at (3.92,9.34) {$\mathbf{b}_m,\,b_{0,m},\,\boldsymbol{\ell}$};
+\node[tinytext,align=center,text width=1.34cm,inner xsep=0.6mm,inner ysep=0.6mm] (br_gate) at (3.92,8.22) {gates $(\mathbf{c}_u,\mathbf{c}_v)$};
 
 \draw[arr,black!80] (br_in.east)--(br_mlp.west);
-\draw[arr,black!80] (br_mlp.east) -- ++(0.18,0) |- (br_coef.west);
-\draw[arr,black!80] (br_mlp.east) -- ++(0.18,0) |- (br_gate.west);
+\draw[arr,black!80] (br_mlp.east) -- ++(0.20,0) |- (br_coef.west);
+\draw[arr,black!80] (br_mlp.east) -- ++(0.20,0) |- (br_gate.west);
 
-% Gate tap into 1b
-\draw[arr,mteal] (br_gate.south)--(3.98,7.32);
-\node[tinytext,anchor=east,inner sep=0.6pt] at (3.88,7.58) {gate tap};
+% Gate tap routed down clear lane x = 4.90 directly into g^(l) in 1b
+\draw[arr,mteal,line width=0.72pt] (br_gate.east) -- (4.90,8.22) -- (4.90,3.06) -- (4.58,3.06);
+\node[tinytext,fill=white,inner sep=0.7pt,anchor=center] at (4.90,7.58) {\rotatebox{90}{gate tap}};
 
 % --- 1b: SplitPirateTrunk ---
-\draw[black!24,line width=0.38pt] (0.12,6.88)--(4.94,6.88);
-\node[tinytext,anchor=west] at (0.12,7.07) {\textbf{1b. SplitPirateTrunk}};
-\node[tinytext,anchor=east] at (4.94,7.07) {$\boldsymbol{\tau}(x,t)$};
+\draw[black!24,line width=0.38pt] (0.36,6.96)--(4.76,6.96);
+\node[tinytext,anchor=west] at (0.36,7.15) {\textbf{1b. SplitPirateTrunk}};
+\node[tinytext,anchor=east] at (4.76,7.15) {$\boldsymbol{\tau}(x,t)$};
 
 % Coordinate vector z (frameless)
-\node[font=\fontsize{6.1}{7.4}\selectfont] at (2.53,6.50) {$\mathbf{z}=[\tilde{x},\psi_{\partial D},\psi_{\partial D}/\sqrt{\varepsilon},r_\perp^2,t/T,\log t,t_{\min}/t]$};
+\node[font=\fontsize{5.9}{7.1}\selectfont] (z_vec) at (2.60,6.56) {$\mathbf{z}=[\tilde{x},\psi_{\partial D},\psi_{\partial D}/\sqrt{\varepsilon},r_\perp^2,t/T,\log t,t_{\min}/t]$};
+
+% Clean T-fork from z to Monotone tanh & Macro-masked RFF
+\draw[wire,black!75] (2.56,6.36)--(2.56,6.18);
+\draw[wire,black!75] (1.40,6.18)--(3.74,6.18);
+\draw[arr,black!75] (1.40,6.18)--(1.40,6.00);
+\draw[arr,black!75] (3.74,6.18)--(3.74,6.00);
 
 % Monotone tanh & Macro-masked RFF motifs (frameless)
-\node[tinytext] at (1.32,5.88) {\textbf{Monotone $\tanh$}};
-\draw[mathaxis] (0.52,5.10)--(2.12,5.10);
-\draw[mathaxis] (0.52,5.10)--(0.52,5.64);
+\node[tinytext] at (1.40,5.85) {\textbf{Monotone $\tanh$}};
+\draw[mathaxis] (0.62,5.10)--(2.18,5.10);
+\draw[mathaxis] (0.62,5.10)--(0.62,5.64);
 \draw[black!45,densely dashed,line width=0.62pt] plot coordinates {@TANH_Y2@};
 \draw[mteal,line width=0.95pt] plot coordinates {@TANH_Y1@};
-\node[tinytext] at (1.32,4.82) {boundary-scaled};
+\node[tinytext] at (1.40,4.82) {boundary-scaled};
 
-\node[tinytext] at (3.74,5.88) {\textbf{Macro-masked RFF}};
-\draw[mathaxis] (2.94,5.10)--(4.54,5.10);
-\draw[mathaxis] (2.94,5.10)--(2.94,5.64);
+\node[tinytext] at (3.74,5.85) {\textbf{Macro-masked RFF}};
+\draw[mathaxis] (2.96,5.10)--(4.52,5.10);
+\draw[mathaxis] (2.96,5.10)--(2.96,5.64);
 \draw[black!45,densely dashed,line width=0.62pt] plot coordinates {@RFF_Y2@};
 \draw[mteal,line width=0.95pt] plot coordinates {@RFF_Y1@};
 \node[tinytext] at (3.74,4.82) {$B_{\mathrm{ff},[:,:d]} = 0$};
 
-\draw[arr,black!75] (1.32,6.28)--(1.32,6.04);
-\draw[arr,black!75] (3.74,6.28)--(3.74,6.04);
-
 % Direct sum junction -> Gated residual highway (frameless)
-\draw[wire,fill=white] (2.53,4.28) circle[radius=0.16cm];
-\node[tinytext] at (2.53,4.28) {$\oplus$};
-\draw[arr,black!75] (1.32,4.66) |- (2.37,4.28);
-\draw[arr,black!75] (3.74,4.66) |- (2.69,4.28);
-\draw[arr,mteal] (2.53,4.12)--(2.53,3.84);
+\draw[wire,fill=white] (2.56,4.28) circle[radius=0.16cm];
+\node[tinytext] at (2.56,4.28) {$\oplus$};
+\draw[arr,black!75] (1.40,4.66) |- (2.40,4.28);
+\draw[arr,black!75] (3.74,4.66) |- (2.72,4.28);
+\draw[arr,mteal] (2.56,4.12)--(2.56,3.84);
 
-\node[font=\fontsize{6.2}{7.4}\selectfont] at (2.53,3.64) {\textbf{Gated highway} ($\ell=1,\dots,L,\;\alpha_\ell^{(0)}=0$)};
-\draw[black!18,line width=0.30pt] (0.34,3.42)--(4.72,3.42);
-\node[font=\fontsize{6.0}{7.4}\selectfont] at (2.53,3.06) {$\mathbf{g}^{(\ell)}=\mathbf{f}^{(\ell)}\odot\mathbf{u}(\mathbf{c}_u)+(1-\mathbf{f}^{(\ell)})\odot\mathbf{v}(\mathbf{c}_v)$};
-\node[font=\fontsize{5.6}{6.8}\selectfont] at (2.53,2.50) {$\mathbf{h}^{(\ell)}=\alpha_\ell\tanh(W_{2,\ell}\mathbf{g}^{(\ell)}+\mathbf{b}_{2,\ell})+(1-\alpha_\ell)\mathbf{h}^{(\ell-1)}$};
+\node[font=\fontsize{6.1}{7.3}\selectfont] at (2.56,3.64) {\textbf{Gated highway} ($\ell=1,\dots,L,\;\alpha_\ell^{(0)}=0$)};
+\draw[black!18,line width=0.30pt] (0.44,3.42)--(4.68,3.42);
+\node[font=\fontsize{5.9}{7.2}\selectfont] (g_eq) at (2.56,3.06) {$\mathbf{g}^{(\ell)}=\mathbf{f}^{(\ell)}\odot\mathbf{u}(\mathbf{c}_u)+(1-\mathbf{f}^{(\ell)})\odot\mathbf{v}(\mathbf{c}_v)$};
+\node[font=\fontsize{5.45}{6.55}\selectfont] (h_eq) at (2.50,2.50) {$\mathbf{h}^{(\ell)}=\alpha_\ell\tanh(W_{2,\ell}\mathbf{g}^{(\ell)}+\mathbf{b}_{2,\ell})+(1-\alpha_\ell)\mathbf{h}^{(\ell-1)}$};
 
 % ==================== COLUMN II: CAUSTIC LSE & SPLIT STDE ====================
 % --- 2a: Shared-core M-head Boltzmann LSE ---
-\draw[black!24,line width=0.38pt] (5.42,9.92)--(10.98,9.92);
-\node[tinytext,anchor=west] at (5.42,10.11) {\textbf{2a. Shared-core $M$-head LSE}};
-\node[tinytext,anchor=east] at (10.98,10.11) {$M\geq 2$ sheets};
+\draw[black!24,line width=0.38pt] (5.48,10.16)--(10.98,10.16);
+\node[tinytext,anchor=west] at (5.48,10.35) {\textbf{2a. Shared-core $M$-head LSE}};
+\node[tinytext,anchor=east] at (10.98,10.35) {$M\geq 2$ sheets};
 
-% Left subcolumn (5.56..8.56): shared core + M heads -> ansatz -> hard BC
-\node[tinytext] at (7.06,9.62) {$\boldsymbol{\tau}_{\mathrm{sh}}\oplus\boldsymbol{\tau}_{\mathrm{res},m}$};
+% Left subcolumn (5.60..8.34): shared core + M heads -> ansatz -> hard BC
+\node[tinytext] at (7.02,9.62) {$\boldsymbol{\tau}_{\mathrm{sh}}\oplus\boldsymbol{\tau}_{\mathrm{res},m}$};
 \fill[white] (5.60,8.78) rectangle (6.72,9.32);
 \draw[black!55,line width=0.40pt] (5.60,8.78) rectangle (6.72,9.32);
 \node[font=\fontsize{6.4}{7.6}\selectfont] at (6.16,9.05) {Core $\boldsymbol{\tau}_{\mathrm{sh}}$};
+\draw[wire,black!75] (6.72,9.05)--(6.80,9.05);
 \draw[wire,fill=white] (6.92,9.05) circle[radius=0.12cm];
 \node[font=\fontsize{6.0}{7.2}\selectfont] at (6.92,9.05) {$\oplus$};
+\draw[wire,black!75] (7.04,9.05)--(7.12,9.05);
 
 % Explicit M-head blocks
 \fill[white] (7.12,8.78) rectangle (7.38,9.32);
@@ -2205,14 +2210,14 @@ def generate_fig1_architecture(results_dir: Path, out_dir: Path, lat_lo: float, 
 \draw[black!55,line width=0.40pt] (8.08,8.78) rectangle (8.34,9.32);
 \node[font=\fontsize{6.2}{7.2}\selectfont] at (8.21,9.05) {$M$};
 
-\node[font=\fontsize{5.6}{8.8}\selectfont,align=center] at (7.10,7.93) {$V_m = \psi_{\partial D}(x)\,\mathrm{softplus}(g_{\Phi,m} + s_0)$\\$g_{\Phi,m} = \langle\mathbf{b}_m,\boldsymbol{\tau}_m\rangle + b_{0,m}$};
-\draw[arr,mteal] (6.92,8.78)--(6.92,8.36);
+\node[font=\fontsize{5.6}{8.8}\selectfont,align=center] (vm_eq) at (7.10,7.93) {$V_m = \psi_{\partial D}(x)\,\mathrm{softplus}(g_{\Phi,m} + s_0)$\\$g_{\Phi,m} = \langle\mathbf{b}_m,\boldsymbol{\tau}_m\rangle + b_{0,m}$};
+\draw[arr,mteal] (6.92,8.93)--(6.92,8.32);
 
-\node[font=\fontsize{6.2}{7.4}\selectfont] at (7.10,6.99) {Hard BC: $\psi_{\partial D}\equiv 0\Rightarrow\hat{P}_f\equiv 1$};
-\draw[arr,mteal] (6.92,7.50)--(6.92,7.22);
+\node[font=\fontsize{6.1}{7.3}\selectfont] at (7.10,7.00) {Hard BC: $\psi_{\partial D}\equiv 0\Rightarrow\hat{P}_f\equiv 1$};
+\draw[arr,mteal] (6.92,7.52)--(6.92,7.18);
 
 % Right subcolumn (8.76..10.88): pure-math Caustic ridge motif (frameless)
-\node[font=\fontsize{6.1}{7.3}\selectfont] at (9.60,9.52) {\textbf{Caustic} ($V_1,V_2\to\hat{V}_\Phi$)};
+\node[font=\fontsize{6.1}{7.3}\selectfont] at (9.66,9.56) {\textbf{Caustic} ($V_1,V_2\to\hat{V}_\Phi$)};
 \draw[mathaxis] (8.92,7.42)--(10.74,7.42);
 \draw[mathaxis] (8.92,7.42)--(8.92,9.24);
 \draw[black!55,densely dashed,line width=0.45pt] (9.04,7.42)--(9.04,9.10) (10.58,7.42)--(10.58,9.10);
@@ -2228,50 +2233,62 @@ def generate_fig1_architecture(results_dir: Path, out_dir: Path, lat_lo: float, 
 \node[font=\fontsize{6.1}{7.3}\selectfont] at (9.82,6.98) {$\gamma_m(x)$ switch};
 
 % Equation lines 2a (clean open typography, thin hairline)
-\draw[black!18,line width=0.30pt] (5.52,6.62)--(10.88,6.62);
-\node[font=\fontsize{6.2}{7.4}\selectfont,align=center] at (8.20,6.36) {$\hat{V}_\Phi = -\varepsilon\log\sum_{m=1}^M \pi_m e^{-V_m/\varepsilon}$};
-\node[font=\fontsize{6.2}{7.4}\selectfont,align=center] at (8.20,5.84) {Prop.~1: $\mathcal{R}_{\mathrm{HJB}}[\hat{V}_\Phi] = \sum_{m=1}^M \gamma_m\mathcal{R}_{\mathrm{HJB}}[V_m]$};
+\draw[black!18,line width=0.30pt] (5.52,6.68)--(10.88,6.68);
+\draw[arr,mteal] (8.20,6.84)--(8.20,6.54);
+\node[font=\fontsize{6.2}{7.4}\selectfont,align=center] (vhat_eq) at (8.20,6.34) {$\hat{V}_\Phi = -\varepsilon\log\sum_{m=1}^M \pi_m e^{-V_m/\varepsilon}$};
+\node[font=\fontsize{6.2}{7.4}\selectfont,align=center] (prop1_eq) at (8.20,5.84) {Prop.~1: $\mathcal{R}_{\mathrm{HJB}}[\hat{V}_\Phi] = \sum_{m=1}^M \gamma_m\mathcal{R}_{\mathrm{HJB}}[V_m]$};
 
 % --- 2b: Split Rademacher-Sigma STDE ---
-\draw[black!24,line width=0.38pt] (5.42,4.90)--(10.98,4.90);
-\node[tinytext,anchor=west] at (5.42,5.09) {\textbf{2b. Split Rademacher--$\Sigma$ STDE}};
-\node[tinytext,anchor=east] at (10.98,5.09) {$K$ sweeps};
+\draw[black!24,line width=0.38pt] (5.48,4.96)--(10.98,4.96);
+\node[tinytext,anchor=west] at (5.48,5.15) {\textbf{2b. Split Rademacher--$\Sigma$ STDE}};
+\node[tinytext,anchor=east] at (10.98,5.15) {$K$ sweeps};
+
+% Offline residual fork from Prop. 1 into R_{K/2}^(A) and R_{K/2}^(B)
+\draw[white,line width=2.4pt] (9.48,5.08)--(9.48,4.86);
+\draw[wire,black!75,densely dashed,line width=0.68pt] (9.48,5.64)--(9.48,4.80);
+\draw[wire,black!75,densely dashed,line width=0.68pt] (8.71,4.80)--(10.25,4.80);
+\draw[arr,black!75,densely dashed,line width=0.68pt] (8.71,4.80)--(8.71,4.64);
+\draw[arr,black!75,densely dashed,line width=0.68pt] (10.25,4.80)--(10.25,4.64);
 
 % Left motif: anisotropic D_Sigma ellipsoid with bipolar Z = Sigma*eta probes (frameless)
-\node[font=\fontsize{6.2}{7.4}\selectfont] at (6.75,4.54) {$D_\Sigma = \Sigma\Sigma^\top,\;\boldsymbol{\eta}\in\{\pm 1\}^q$};
-\begin{scope}[shift={(6.75,3.82)},rotate=20]
-  \draw[black!60,line width=0.52pt] (0,0) ellipse (0.84cm and 0.40cm);
-  \draw[arr,mteal,line width=0.72pt] (0,0)--(0.66,0.16);
-  \draw[arr,mteal,line width=0.72pt] (0,0)--(-0.66,-0.16);
-  \draw[arr,black!65,densely dashed,line width=0.68pt] (0,0)--(0.42,-0.26);
-  \draw[arr,black!65,densely dashed,line width=0.68pt] (0,0)--(-0.42,0.26);
+\node[font=\fontsize{6.1}{7.2}\selectfont] at (6.72,4.58) {$D_\Sigma = \Sigma\Sigma^\top,\;\boldsymbol{\eta}\in\{\pm 1\}^q$};
+\begin{scope}[shift={(6.72,3.88)},rotate=20]
+  \draw[black!60,line width=0.52pt] (0,0) ellipse (0.80cm and 0.38cm);
+  \draw[arr,mteal,line width=0.72pt] (0,0)--(0.64,0.15);
+  \draw[arr,mteal,line width=0.72pt] (0,0)--(-0.64,-0.15);
+  \draw[arr,black!65,densely dashed,line width=0.68pt] (0,0)--(0.40,-0.25);
+  \draw[arr,black!65,densely dashed,line width=0.68pt] (0,0)--(-0.40,0.25);
   \fill[black] (0,0) circle[radius=1.15pt];
 \end{scope}
-\node[tinytext] at (6.75,3.12) {$\mathbf{v}=\Sigma\boldsymbol{\eta}\;(Z^{(A)}\!\perp Z^{(B)})$};
+\node[tinytext] at (6.72,3.18) {$\mathbf{v}=\Sigma\boldsymbol{\eta}\;(Z^{(A)}\!\perp Z^{(B)})$};
+
+% Probe vectors arrow feeding R_{K/2}^(A/B) from ellipsoid upper-right boundary
+\draw[arr,black!75,densely dashed,line width=0.68pt] (7.48,4.18)--(8.08,4.18);
 
 % Right motif: orthogonal probe banks -> tensor product
-\fill[white] (8.10,4.08) rectangle (9.32,4.68);
-\draw[black!55,line width=0.40pt] (8.10,4.08) rectangle (9.32,4.68);
-\node[tinytext] at (8.71,4.38) {$\mathcal{R}_{K/2}^{(A)}$};
-\node[tinytext] at (9.48,4.38) {$\perp$};
-\fill[white] (9.64,4.08) rectangle (10.86,4.68);
-\draw[black!55,line width=0.40pt] (9.64,4.08) rectangle (10.86,4.68);
-\node[tinytext] at (10.25,4.38) {$\mathcal{R}_{K/2}^{(B)}$};
+\fill[white] (8.10,4.06) rectangle (9.32,4.62);
+\draw[black!55,line width=0.40pt] (8.10,4.06) rectangle (9.32,4.62);
+\node[tinytext] at (8.71,4.34) {$\mathcal{R}_{K/2}^{(A)}$};
+\node[tinytext] at (9.48,4.34) {$\perp$};
+\fill[white] (9.64,4.06) rectangle (10.86,4.62);
+\draw[black!55,line width=0.40pt] (9.64,4.06) rectangle (10.86,4.62);
+\node[tinytext] at (10.25,4.34) {$\mathcal{R}_{K/2}^{(B)}$};
 
-\draw[wire,fill=white] (9.48,3.48) circle[radius=0.16cm];
-\node[tinytext] at (9.48,3.48) {$\otimes$};
-\draw[arr,mteal] (8.71,4.08) |- (9.32,3.48);
-\draw[arr,black!70] (10.25,4.08) |- (9.64,3.48);
-\node[tinytext] at (9.48,3.10) {Unbiased $\mathbb{E}[\cdot]=\mathcal{R}_{\mathrm{HJB}}^2$};
+\draw[wire,fill=white] (9.48,3.52) circle[radius=0.16cm];
+\node[tinytext] at (9.48,3.52) {$\otimes$};
+\draw[arr,mteal] (8.71,4.06) |- (9.32,3.52);
+\draw[arr,black!70] (10.25,4.06) |- (9.64,3.52);
+\node[tinytext] at (9.48,3.14) {Unbiased $\mathbb{E}[\cdot]=\mathcal{R}_{\mathrm{HJB}}^2$};
+\draw[arr,black!75,densely dashed,line width=0.68pt] (9.48,2.96)--(9.48,2.68);
 
 % Equation line 2b (frameless)
 \draw[black!18,line width=0.30pt] (5.56,2.80)--(10.86,2.80);
-\node[font=\fontsize{6.0}{7.2}\selectfont] at (8.21,2.48) {$\mathcal{L}_{\mathrm{PDE}}=\mathbb{E}[w_{\mathrm{det}}^2\,\mathcal{R}_{K/2}^{(A)}\mathcal{R}_{K/2}^{(B)}],\; \mathbb{E}_Z[\widehat{\mathcal{D}}_{m,K}]=\mathrm{tr}(D_\Sigma\nabla_x^2 V_m)$};
+\node[font=\fontsize{6.0}{7.2}\selectfont] (lpde_eq) at (8.21,2.48) {$\mathcal{L}_{\mathrm{PDE}}=\mathbb{E}[w_{\mathrm{det}}^2\,\mathcal{R}_{K/2}^{(A)}\mathcal{R}_{K/2}^{(B)}],\; \mathbb{E}_Z[\widehat{\mathcal{D}}_{m,K}]=\mathrm{tr}(D_\Sigma\nabla_x^2 V_m)$};
 
 % ==================== COLUMN III: CORRIDOR & DUAL INFERENCE ====================
 % --- 3a: Phase-2 Doob-Girsanov corridor ---
-\draw[black!24,line width=0.38pt] (11.56,9.92)--(16.22,9.92);
-\node[tinytext,anchor=west] at (11.56,10.11) {\textbf{3a. Phase-2 Doob--Girsanov corridor}};
+\draw[black!24,line width=0.38pt] (11.56,10.16)--(16.22,10.16);
+\node[tinytext,anchor=west] at (11.56,10.35) {\textbf{3a. Phase-2 Doob--Girsanov corridor}};
 
 % Mini oblique tube to dD (no gradient/tint/hatch)
 \draw[mathaxis] (11.94,8.34)--(15.94,8.34);
@@ -2290,85 +2307,94 @@ def generate_fig1_architecture(results_dir: Path, out_dir: Path, lat_lo: float, 
 \node[tinytext,anchor=east,inner sep=0.5pt] at (11.88,8.51) {$x_0$};
 \node[tinytext,anchor=south] at (14.22,8.50) {$\tilde{\mathbb{P}}$ tube};
 
-\node[tinytext] at (13.89,7.88) {$\tilde{f} = f - D_\Sigma\nabla_x\hat{V}_\Phi,\quad \hat{V}_\Phi/\varepsilon\leq c_{\max}$};
+\node[tinytext] (ftilde_eq) at (13.89,7.88) {$\tilde{f} = f - D_\Sigma\nabla_x\hat{V}_\Phi,\quad \hat{V}_\Phi/\varepsilon\leq c_{\max}$};
 
-% --- 3b: Mode A single-pass surrogate ---
+% --- 3b: Mode A single-pass surrogate (formulas LEFT -> plot RIGHT) ---
 \draw[black!24,line width=0.38pt] (11.56,6.74)--(16.22,6.74);
 \node[tinytext,anchor=west] at (11.56,6.93) {\textbf{3b. Mode A: single-pass surrogate}};
 
-% Mini FPFT density
-\draw[mathaxis] (11.76,5.10)--(13.68,5.10);
-\draw[mathaxis] (11.76,5.10)--(11.76,6.52);
+% Left formula expressions (frameless)
+\node[tinytext] at (12.78,6.30) {$\hat{P}_f = e^{-\hat{V}_\Phi/\varepsilon}$};
+\node[tinytext] at (12.78,5.76) {$\hat{f}_{\tau_D}(t) = \partial_t\hat{P}_f$};
+\node[tinytext] at (12.78,5.22) {zero rollouts};
+\draw[arr,mteal,line width=0.72pt] (13.78,5.76)--(14.22,5.76);
+
+% Right mini FPFT density
+\draw[mathaxis] (14.34,5.10)--(16.10,5.10);
+\draw[mathaxis] (14.34,5.10)--(14.34,6.52);
 \draw[mteal,line width=1.05pt] plot coordinates {@FPFT_HAT@};
 \draw[black,densely dashed,line width=0.72pt] plot coordinates {@FPFT_REF@};
-\node[tinytext,anchor=south west] at (11.92,6.12) {$\hat{f}_{\tau_D}(t)$};
+\node[tinytext,anchor=south west] at (14.44,6.12) {$\hat{f}_{\tau_D}(t)$};
 
-% Right formula expressions (frameless)
-\node[tinytext] at (14.98,6.32) {$\hat{P}_f = e^{-\hat{V}_\Phi/\varepsilon}$};
-\node[tinytext] at (14.98,5.76) {$\hat{f}_{\tau_D}(t) = \partial_t\hat{P}_f$};
-\node[tinytext] at (14.98,5.20) {zero rollouts};
-
-% --- 3c: Mode B Gobet-shifted certified IS ---
+% --- 3c: Mode B Gobet-shifted IS (formulas LEFT -> plot RIGHT) ---
 \draw[black!24,line width=0.38pt] (11.56,4.02)--(16.22,4.02);
 \node[tinytext,anchor=west] at (11.56,4.21) {\textbf{3c. Mode B: Gobet-shifted IS}};
 
-% Mini IS convergence funnel
-\draw[mathaxis] (11.76,2.40)--(13.68,2.40);
-\draw[mathaxis] (11.76,2.40)--(11.76,3.82);
-\fill[mteal!12] plot coordinates {@IS_BAND@} -- cycle;
-\draw[black,line width=0.72pt] (11.76,3.08)--(13.58,3.08);
-\draw[mteal,line width=0.95pt] plot coordinates {@IS_MEAN@};
-\node[tinytext,anchor=south west] at (11.82,3.44) {$P_f$};
-\node[tinytext,anchor=south east] at (13.62,2.44) {$N_{\mathrm{IS}}$};
+% Left formula expressions (frameless)
+\node[tinytext] at (12.78,3.62) {$d_{\mathrm{eff}} = c_G\sigma_n\sqrt{\varepsilon\Delta t}$};
+\node[tinytext] at (12.78,3.08) {$\hat{P}_f^{\mathrm{IS}}\pm\mathrm{SE}$ via $\hat{Y}_i$};
+\node[tinytext] at (12.78,2.52) {$\mathrm{Var}_{\tilde{\mathbb{P}}}(\hat{Y})\to 0$};
+\draw[arr,mteal,line width=0.72pt] (13.86,3.08)--(14.22,3.08);
 
-% Right formula expressions (frameless)
-\node[tinytext] at (14.98,3.62) {$d_{\mathrm{eff}} = c_G\sigma_n\sqrt{\varepsilon\Delta t}$};
-\node[tinytext] at (14.98,3.06) {$\hat{P}_f^{\mathrm{IS}}\pm\mathrm{SE}$ via $\hat{Y}_i$};
-\node[tinytext] at (14.98,2.50) {$\mathrm{Var}_{\tilde{\mathbb{P}}}(\hat{Y})\to 0$};
+% Right mini IS convergence funnel
+\draw[mathaxis] (14.34,2.40)--(16.10,2.40);
+\draw[mathaxis] (14.34,2.40)--(14.34,3.82);
+\fill[mteal!12] plot coordinates {@IS_BAND@} -- cycle;
+\draw[black,line width=0.72pt] (14.34,3.08)--(16.00,3.08);
+\draw[mteal,line width=0.95pt] plot coordinates {@IS_MEAN@};
+\node[tinytext,anchor=south west] at (14.40,3.44) {$P_f$};
+\node[tinytext,anchor=south east] at (16.04,2.44) {$N_{\mathrm{IS}}$};
 
 % ==================== INTER-COLUMN ORTHOGONAL CONDUITS ====================
-% I -> II (channel x = 5.18)
-\draw[arr,black!80,line width=0.75pt] (4.76,9.34)--(5.50,9.34);
-\node[tinytext,fill=white,inner sep=0.5pt] at (5.16,9.56) {$\mathbf{b},\boldsymbol{\ell}$};
-\draw[arr,mteal,line width=0.80pt] (4.78,2.72)--(5.18,2.72)--(5.18,8.88)--(5.50,8.88);
-\node[tinytext,fill=white,fill opacity=1.0,text opacity=1.0,inner sep=0.9pt] at (5.18,5.78) {$\boldsymbol{\tau}$};
+% I -> II: branch coefficients (b_m, b_{0,m}, ell) -> g_{Phi,m} & Vhat_Phi (lane x = 5.38)
+\draw[wire,black!80,line width=0.74pt] (br_coef.east) -- (5.38,9.34) -- (5.38,6.34);
+\draw[arr,black!80,line width=0.74pt] (5.38,7.77)--(5.84,7.77);
+\draw[arr,black!80,line width=0.74pt] (5.38,6.34)--(6.52,6.34);
+\node[tinytext,fill=white,fill opacity=1.0,text opacity=1.0,inner sep=0.6pt] at (5.38,7.06) {\rotatebox{90}{$\mathbf{b}_m,\boldsymbol{\ell}$}};
 
-% II -> III (channel x = 11.27)
-\draw[arr,black!75,densely dashed,line width=0.75pt] (10.76,7.95)--(11.27,7.95)--(11.27,8.90)--(11.78,8.90);
-\node[font=\fontsize{5.9}{7.0}\selectfont,fill=white,fill opacity=1.0,text opacity=1.0,inner sep=0.9pt] at (11.35,9.42) {$\nabla_x\hat{V}_\Phi$};
-\draw[arr,mteal,line width=0.80pt] (10.76,6.14)--(11.27,6.14)--(11.27,5.94)--(11.72,5.94);
-\draw[arr,mteal,line width=0.80pt] (11.27,5.94)--(11.27,3.30)--(11.72,3.30);
-\node[tinytext,fill=white,fill opacity=1.0,text opacity=1.0,inner sep=0.9pt] at (11.27,4.62) {$\hat{V}_\Phi$};
+% I -> II: trunk output h^(l) -> Core tau_sh (lane x = 5.14, white-halo jump over x = 5.38 at y = 9.05)
+\draw[wire,mteal,line width=0.80pt] (4.76,2.50)--(5.14,2.50)--(5.14,9.05);
+\draw[white,line width=2.8pt] (5.26,9.05)--(5.50,9.05);
+\draw[arr,mteal,line width=0.80pt] (5.14,9.05)--(5.58,9.05);
+\node[tinytext,fill=white,fill opacity=1.0,text opacity=1.0,inner sep=0.8pt] at (5.14,5.78) {$\boldsymbol{\tau}$};
+
+% II -> III: single source at Vhat_Phi (y = 6.34) -> bus x = 11.26
+\draw[wire,mteal,line width=0.80pt] (9.86,6.34)--(11.26,6.34);
+% Offline branch UP -> 3a tilde{f} equation
+\draw[arr,black!75,densely dashed,line width=0.75pt] (11.26,6.34)--(11.26,7.88)--(11.98,7.88);
+\node[font=\fontsize{5.8}{6.8}\selectfont,fill=white,fill opacity=1.0,text opacity=1.0,inner sep=0.9pt] at (11.26,7.42) {$\nabla_x\hat{V}_\Phi$};
+% Online branch -> 3b Mode A formulas (aligned on y = 5.76 centerline)
+\draw[wire,mteal,line width=0.80pt] (11.26,6.34)--(11.26,5.76);
+\draw[arr,mteal,line width=0.80pt] (11.26,5.76)--(11.74,5.76);
+% Online branch -> 3c Mode B formulas (aligned on y = 3.08 centerline)
+\draw[arr,mteal,line width=0.80pt] (11.26,5.76)--(11.26,3.08)--(11.70,3.08);
+\node[font=\fontsize{5.8}{6.8}\selectfont,fill=white,fill opacity=1.0,text opacity=1.0,inner sep=0.8pt] at (11.26,4.52) {$\hat{V}_\Phi$};
 
 % ==================== BOTTOM OFFLINE PHASE-2 FEEDBACK RAIL ====================
-\draw[black!18,line width=0.35pt] (0.12,1.82)--(16.39,1.82);
-
-% Right-edge drop from 3a -> EMA Teacher
-\draw[arr,black!75,densely dashed,line width=0.78pt] (15.86,8.90)--(16.30,8.90)--(16.30,1.12)--(16.02,1.12);
+\draw[black!18,line width=0.35pt] (0.36,1.94)--(16.22,1.94);
 
 % Legend (bottom-left, clean borderless)
-\draw[arr,mteal,line width=0.78pt] (0.28,1.26)--(0.74,1.26);
-\node[tinytext,anchor=west] at (0.82,1.26) {Online forward pass};
-\draw[arr,black!75,densely dashed,line width=0.75pt] (0.28,0.96)--(0.74,0.96);
-\node[tinytext,anchor=west] at (0.82,0.96) {Offline Phase-2 loop};
+\draw[arr,mteal,line width=0.78pt] (0.44,1.44)--(0.90,1.44);
+\node[tinytext,anchor=west] at (0.98,1.44) {Online forward pass};
+\draw[arr,black!75,densely dashed,line width=0.75pt] (0.44,1.10)--(0.90,1.10);
+\node[tinytext,anchor=west] at (0.98,1.10) {Offline Phase-2 loop};
 
-% Rail stages (clean open typography without boxes)
-\node[font=\fontsize{6.3}{8.6}\selectfont,align=center] at (5.56,1.12) {\textbf{Phase-2 Corridor States}\\$(\tilde{X}_s,t)\sim\mathcal{B}_{\mathrm{tube}}$};
-\draw[arr,black!75,densely dashed,line width=0.78pt] (4.10,1.52)--(4.10,2.24);
+% Loop A: L_PDE flows DOWN -> Offline Split-STDE Update -> updates trainable weights Phi
+\node[font=\fontsize{6.2}{8.4}\selectfont,align=center] (upd_node) at (8.21,1.28) {\textbf{Offline Split-STDE Update}\\$\Phi \leftarrow \Phi - \eta\nabla_\Phi(\mathcal{L}_{\mathrm{PDE}}+\mathcal{L}_{\mathrm{sheet}}+\mathcal{L}_{\mathrm{aux}})$};
+\draw[arr,black!75,densely dashed,line width=0.78pt] (8.21,2.24)--(8.21,1.68);
+\draw[arr,black!75,densely dashed,line width=0.78pt] (upd_node.west)--(4.26,1.28)--(4.26,2.24);
+\node[tinytext,fill=white,inner sep=0.7pt] at (5.00,1.48) {updates $\Phi$};
 
-\node[font=\fontsize{6.3}{8.6}\selectfont,align=center] at (10.77,1.12) {\textbf{Offline Split-STDE Update}\\$\nabla_\Phi(\mathcal{L}_{\mathrm{PDE}}+\mathcal{L}_{\mathrm{sheet}}+\lambda_{\mathrm{IC}}\mathcal{L}_{\mathrm{IC}})$};
-\draw[arr,black!75,densely dashed,line width=0.78pt] (9.68,1.52)--(9.68,2.24);
-
-\node[font=\fontsize{6.3}{8.6}\selectfont,align=center] at (14.95,1.12) {\textbf{Live Policy} $\Phi^{(k)}$\\harvests $\mathcal{B}_{\mathrm{tube}}$};
-
-% Right-to-left offline loop connectors
-\draw[arr,black!75,densely dashed,line width=0.78pt] (13.94,1.12)--(12.82,1.12);
-\draw[arr,black!75,densely dashed,line width=0.78pt] (8.72,1.12)--(7.42,1.12);
+% Loop B: 3a tube -> Live-Policy Refresh -> bottom return lane -> left margin -> z input of 1b
+\node[font=\fontsize{6.2}{8.4}\selectfont,align=center] (ref_node) at (14.24,1.28) {\textbf{Live-Policy Refresh} ($\Phi^{(k)}$)\\harvests $(\tilde{X}_s,t)\in\mathcal{B}_{\mathrm{tube}}$};
+\draw[arr,black!75,densely dashed,line width=0.78pt] (15.86,8.90)--(16.34,8.90)--(16.34,1.28)--(ref_node.east);
+\draw[arr,black!75,densely dashed,line width=0.78pt] (ref_node.south)--(14.24,0.44)--(0.14,0.44)--(0.14,6.56)--(0.44,6.56);
+\node[font=\fontsize{6.0}{7.2}\selectfont,fill=white,fill opacity=1.0,text opacity=1.0,inner sep=1.2pt] at (7.40,0.44) {Phase-2 corridor states $(\tilde{X}_s,t)\sim\mathcal{B}_{\mathrm{tube}}$};
 
 % Bottom footer removed (caption owned by LaTeX)
 
 \end{pgfinterruptboundingbox}
-\path[use as bounding box] (0,0) rectangle (16.51,@H_CM@);
+\useasboundingbox (0,0) rectangle (16.51,@H_CM@);
 \end{tikzpicture}
 \end{document}
 """
