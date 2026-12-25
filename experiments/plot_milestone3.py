@@ -459,11 +459,11 @@ def _make_tail_accuracy_figure_rul(plot_data: np.lib.npyio.NpzFile, metrics: dic
     """Paper Fig. 8: Native TikZ/PGFPlots 2D RUL Log-parity plot & stratified LRE."""
     series_specs = [
         ("pred_data_driven", "data_driven", "Data-Driven"),
-        ("pred_deepokan_hjb", "deepokan_hjb", "Cheby-DeepOKAN-HJB (HBC)"),
+        ("pred_deepokan_hjb", "deepokan_hjb", "Cheby-DeepOKAN-HJB (HBC, FP)"),
         ("pred_vanilla_bke", "vanilla_bke", "Vanilla BKE"),
         ("pred_piratenet_bke", "piratenet_bke", "PirateNet-BKE"),
-        ("pred_piratenet_hjb_hardbc", "piratenet_hjb_hardbc", "PirateNet-HJB (HBC)"),
-        ("pred_score_logpde_hardbc", "score_logpde_hardbc", "Log-PDE (HBC)"),
+        ("pred_piratenet_hjb_hardbc", "piratenet_hjb_hardbc", "PirateNet-HJB (HBC, FP)"),
+        ("pred_score_logpde_hardbc", "score_logpde_hardbc", "Log-PDE (HBC, FP)"),
         ("pred_donis_bke", "donis_bke", "DONIS"),
         ("pred_mv_deeponet", "mv_deeponet", "MV-DeepONet"),
         ("pred_ce_hjb", "ce_hjb", "CE-HJB"),
@@ -845,7 +845,7 @@ def _write_latex_table_rul(csv_path: Path, metrics: dict, out_tex: Path) -> None
         r"  \footnotesize",
         r"  \setlength{\tabcolsep}{4.2pt}",
         (
-            r"  \caption{\textbf{Milestone 3 benchmark on 2D coupled Paris--Erdogan and Bouc--Wen RUL degradation ($\varepsilon \in [0.022, 0.085]$).}"
+            r"  \caption{\textbf{Benchmark B3 on 2D coupled crack-load RUL degradation ($\varepsilon \in [0.022, 0.085]$).}"
             r" Evaluated across 36 unseen parameter vectors against Scharfetter--Gummel BDF2 Log-Richardson PDE reference."
             r" Best method in \textbf{bold}, second best \underline{underlined}."
             r" \emph{Notice that} the forward trajectory surrogate (\texttt{Data-Driven DeepONet}, $N_{\mathrm{MC}}=1{,}500$) collapses below $10^{-3}$, whereas \texttt{LD-PI-DeepONet} resolves $10^{-6}$ RUL tails cleanly.}"
@@ -897,7 +897,23 @@ def main() -> None:
 
     with (results_dir / "milestone3_metrics.json").open("r", encoding="utf-8") as f:
         metrics = json.load(f)
-    plot_data = np.load(results_dir / "milestone3_plot_data.npz")
+    plot_data_raw = np.load(results_dir / "milestone3_plot_data.npz")
+    plot_data = {k: plot_data_raw[k] for k in plot_data_raw.files}
+    fp_preds_p = results_dir / "rev_fp_plot_preds.npz"
+    if fp_preds_p.exists():
+        fpp = np.load(fp_preds_p, allow_pickle=False)
+        for src_k, dst_k in [
+            ("b3_score_logpde_hardbc_FP", "pred_score_logpde_hardbc"),
+            ("b3_piratenet_hjb_hardbc_FP", "pred_piratenet_hjb_hardbc"),
+            ("b3_cheby_deepokan_hjb_FP", "pred_deepokan_hjb"),
+        ]:
+            if src_k in fpp and dst_k in plot_data:
+                plot_data[dst_k] = fpp[src_k]
+    m3_ref_p = results_dir / "rev_m3_ref_cache.npz"
+    if m3_ref_p.exists():
+        m3r = np.load(m3_ref_p, allow_pickle=False)
+        if "pf_true" in m3r and "pf_true" in plot_data:
+            plot_data["pf_true"] = m3r["pf_true"]
     colloc_path = results_dir / "collocation_samples_m3.npz"
     colloc_data = np.load(colloc_path) if colloc_path.exists() else None
 

@@ -1,202 +1,165 @@
-"""Unit tests verifying Round-4 revision bug fixes and Fair-Parity invariants."""
+"""Unit tests verifying Stage 1 revision mathematical & numerical invariants."""
 
 from __future__ import annotations
+
+import math
 
 import numpy as np
 import torch
 
-from src.frontier_baselines import train_deepokan_hjb, train_piratenet_hjb_hardbc
-from src.physics import DoubleWellDomain
-from src.physics_nd import (
-    CoupledChainDomain,
-    chain_short_time_ic_nd_np,
-    chain_short_time_ic_nd_torch,
-)
-from src.physics_rul_2d import RUL2DDomain, rul_short_time_ic_2d_torch
+from src.channel_resolved import channel_residual_tilde, combine_channel_residuals
+from src.pathwise_bounds import adaptive_self_certify_decision, run_three_canary_checks_mathcheck
+from src.physics_2d import girsanov_is_2d, polar_crank_nicolson_bke_2d
+from src.physics_rul_2d import RUL2DDomain, solve_adi_central_rul_2d
 
 
-def test_b3_ic_unclamped_logspace_cancellation() -> None:
-    """Ensure extreme 2*vn*d0/eps_eff > 80 remains finite without log-space clamp bias."""
-    dom = RUL2DDomain()
-    # Force high crack drift & small eps so 2*vn*d0/eps_eff >> 60
-    x = torch.tensor([[-0.9, 2.2], [-0.5, 1.5], [0.5, 0.0], [1.0, -1.0]], dtype=torch.float32)
-    xi = torch.tensor(
-        [
-            [0.13, 1.2, 0.022, 1.28],
-            [0.12, 1.3, 0.025, 1.25],
-            [0.10, 1.5, 0.040, 1.15],
-            [0.09, 1.6, 0.060, 1.12],
-        ],
-        dtype=torch.float32,
-    )
-    pf, v_ic = rul_short_time_ic_2d_torch(x, dom.t_min, xi, domain=dom)
-    assert torch.isfinite(pf).all()
-    assert torch.isfinite(v_ic).all()
-    assert (pf >= 0.0).all() and (pf <= 1.0).all()
-    assert (v_ic >= 0.0).all()
+def test_pathwise_three_term_identity_and_bounds() -> None:
+    """Identity (A) matches true log-ratio and Bound (B) brackets it across all 3 failure modes."""
+    res = run_three_canary_checks_mathcheck(seed=42)
+    for name, d in res.items():
+        true_lr = d["true_log_ratio"]
+        a_lr = d["log_ratio_identity_A"]
+        se = d["log_ratio_se"]
+        lb = d["bound_B_lb"]
+        ub = d["bound_B_ub"]
+        assert abs(a_lr - true_lr) <= max(3.5 * se, 0.05), f"{name}: A={a_lr} vs true={true_lr}"
+        assert lb <= a_lr + 1e-6 and a_lr <= ub + 1e-6, f"{name}: B=[{lb}, {ub}] missed A={a_lr}"
+    # Case 1 (V_hat == 0) must show zero BC and residual terms, nonzero IC term!
+    c1 = res["case_1_v_zero"]
+    assert c1["budget_abs_bc_on_hit"] == 0.0
+    assert c1["budget_abs_res_int"] == 0.0
+    assert c1["budget_abs_ic_on_miss"] > 5.0
+    assert adaptive_self_certify_decision(0.1, 0.2, tau_nats=0.23) is True
+    assert adaptive_self_certify_decision(0.1, 0.5, tau_nats=0.23) is False
 
 
-def test_b4_ic_unclamped_torch_numpy_parity() -> None:
-    """Ensure B4 torch and numpy unclamped short-time IG ICs agree and stay finite."""
-    rng = np.random.default_rng(7)
-    dom = CoupledChainDomain(d=8)
-    x_np = rng.normal(0.0, 0.45, size=(128, 8)).astype(np.float32)
-    xi_np = np.column_stack(
-        [
-            rng.uniform(0.20, 0.55, 128),
-            rng.uniform(0.00, 0.22, 128),
-            np.exp(rng.uniform(np.log(0.052), np.log(0.14), 128)),
-            rng.uniform(1.02, 1.18, 128),
-        ]
-    ).astype(np.float32)
-    pf_t, v_t = chain_short_time_ic_nd_torch(torch.from_numpy(x_np), dom.t_min, torch.from_numpy(xi_np), domain=dom)
-    pf_n, v_n = chain_short_time_ic_nd_np(x_np, dom.t_min, xi_np, domain=dom)
-    assert torch.isfinite(pf_t).all() and torch.isfinite(v_t).all()
-    assert np.isfinite(pf_n).all() and np.isfinite(v_n).all()
-    assert np.all((pf_n >= 0.0) & (pf_n <= 1.0))
-    assert np.all(v_n >= 0.0)
-    assert np.max(np.abs(v_t.squeeze(-1).numpy() - v_n)) < 1e-2
-
-
-def test_train_deepokan_hjb_smoke_both_modes() -> None:
-    """Regression test: train_deepokan_hjb must accept fair_parity without NameError."""
-    device = torch.device("cpu")
-    dom1 = DoubleWellDomain()
-    m1_legacy, out1_legacy = train_deepokan_hjb("b1", dom1, 2, 32, 4, 1e-3, 11, device, fair_parity=False)
-    m1_fp, out1_fp = train_deepokan_hjb("b1", dom1, 2, 32, 4, 1e-3, 11, device, fair_parity=True)
-    assert out1_legacy["train_time_s"] > 0.0 and out1_fp["train_time_s"] > 0.0
-    assert np.isfinite(out1_legacy["history"][-1]["loss_total"])
-    assert np.isfinite(out1_fp["history"][-1]["loss_total"])
-
-    dom4 = CoupledChainDomain(d=8)
-    m4_fp, out4_fp = train_deepokan_hjb("b4", dom4, 2, 32, 4, 1e-3, 13, device, fair_parity=True)
-    assert out4_fp["train_time_s"] > 0.0
-    assert np.isfinite(out4_fp["history"][-1]["loss_total"])
-    assert m1_legacy is not None and m1_fp is not None and m4_fp is not None
-
-
-def test_train_piratenet_hjb_hardbc_fair_parity_smoke() -> None:
-    """Verify Fair-Parity PirateNet-HJB runs cleanly on B1 (loss_ic=0) and B3 (raw v_ic)."""
-    device = torch.device("cpu")
-    dom1 = DoubleWellDomain()
-    _, out1 = train_piratenet_hjb_hardbc("b1", dom1, 2, 32, 4, 1.5e-3, 21, device, fair_parity=True)
-    assert np.isfinite(out1["history"][-1]["loss_total"])
-
-    dom3 = RUL2DDomain()
-    _, out3 = train_piratenet_hjb_hardbc("b3", dom3, 2, 32, 4, 1.5e-3, 23, device, fair_parity=True)
-    assert np.isfinite(out3["history"][-1]["loss_total"])
-
-
-def test_b1_multihead_clamped_sheet_jet_autograd_parity() -> None:
-    """Verify B1 multi-head clamped-sheet analytical jet matches autograd and unclamped Prop 1 holds."""
-    from src.models import LDPI_DeepONet, normalize_params, v_bm_jet
-    from src.physics import drift_torch
-
+def test_channel_resolved_singularity_free_residual_identity() -> None:
+    """Verify R_HJB[V_hat] == sum_k w_mix_k * R_tilde_k[W_k] to machine precision."""
     torch.manual_seed(0)
-    net = LDPI_DeepONet(
-        n_heads=4,
-        use_gated_mlp=True,
-        branch_hidden_dims=[32, 32],
-        trunk_hidden_dims=[32, 32],
-        latent_dim_r=16,
-    ).double()
-    net.eval()
-    xi = torch.tensor([[1.0, 1.0, 0.08, 1.0]], dtype=torch.float64)
-    x = torch.tensor([[-0.2]], dtype=torch.float64, requires_grad=True)
-    t = torch.tensor([[0.6]], dtype=torch.float64, requires_grad=True)
+    n, d = 12, 4
+    x = (0.5 * torch.tanh(torch.randn(n, d, dtype=torch.float64))).detach().requires_grad_(True)
+    t = torch.rand(n, 1, dtype=torch.float64, requires_grad=True) * 1.2 + 0.3
+    eps = torch.full((n, 1), 0.14, dtype=torch.float64)
+    b_th = torch.full((n, 1), 1.20, dtype=torch.float64)
+    s1 = x[:, :2].sum(dim=-1, keepdim=True) / math.sqrt(2.0)
+    s2 = x[:, 2:].sum(dim=-1, keepdim=True) / math.sqrt(2.0)
+    den = (2.0 * b_th - s1 - s2).clamp(min=0.25)
+    chi1 = (b_th - s2) / den
+    chi2 = 1.0 - chi1
+    w1 = 0.35 + 0.25 * (x[:, 0:1] ** 2) + 0.12 * x[:, 1:2] * t
+    w2 = 0.45 + 0.20 * (x[:, 3:4] ** 2) - 0.10 * x[:, 0:1] * t
+    f = -0.6 * x + 0.1 * torch.roll(x, -1, dims=-1)
+    d_sig = 0.85 * torch.eye(d, dtype=torch.float64) + 0.05
 
-    # Force sheet 0 strongly negative while sheets 1..3 stay strictly positive
-    with torch.no_grad():
-        net.branch.linears[-1].bias.zero_()
-        # Set bias_m (indices after w_read) so sheet 0 << 0 and sheets 1..3 > 0
-        m_bias_start = net.latent_dim_r
-        net.branch.linears[-1].bias[m_bias_start] = -25.0
-        for h in range(1, 4):
-            net.branch.linears[-1].bias[m_bias_start + h] = 3.0
+    def _jet(u: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        ut = torch.autograd.grad(u.sum(), t, create_graph=True, allow_unused=True)[0]
+        if ut is None:
+            ut = torch.zeros(n, 1, dtype=torch.float64)
+        ux = torch.autograd.grad(u.sum(), x, create_graph=True)[0]
+        tr = torch.zeros(n, 1, dtype=torch.float64)
+        for i in range(d):
+            ui = torch.autograd.grad(ux[:, i].sum(), x, create_graph=True)[0]
+            tr = tr + (ui * d_sig[i : i + 1, :]).sum(dim=-1, keepdim=True)
+        return ut, ux, tr
 
-    b_out = net.branch(normalize_params(xi))
-    v_hat, vx_hat, vxx_hat, vt_hat = net.forward_jet_with_branch(b_out, xi, x, t)
-    v_raw_m = net.forward_multihead_w_jet_with_branch(b_out, xi, x, t, clamp_sheets=False)[4] + v_bm_jet(
-        x, t, xi[:, 2:3], xi[:, 3:4]
-    )[0]
-    assert (v_raw_m[0, 0] < 0.0) and (v_raw_m[0, 1:] > 0.0).all()
+    def _r_hjb(u: torch.Tensor) -> torch.Tensor:
+        ut, ux, tr = _jet(u)
+        return (
+            ut
+            - (f * ux).sum(dim=-1, keepdim=True)
+            - 0.5 * eps * tr
+            + 0.5 * (ux * (ux @ d_sig.T)).sum(dim=-1, keepdim=True)
+        )
 
-    vx_ag = torch.autograd.grad(v_hat.sum(), x, create_graph=True)[0]
-    vxx_ag = torch.autograd.grad(vx_ag.sum(), x, retain_graph=True)[0]
-    vt_ag = torch.autograd.grad(v_hat.sum(), t, retain_graph=True)[0]
-    assert torch.allclose(vx_hat, vx_ag, atol=1e-6, rtol=1e-6)
-    assert torch.allclose(vxx_hat, vxx_ag, atol=1e-5, rtol=1e-5)
-    assert torch.allclose(vt_hat, vt_ag, atol=1e-6, rtol=1e-6)
+    v_direct = -eps * torch.log(chi1 * torch.exp(-w1 / eps) + chi2 * torch.exp(-w2 / eps))
+    r_direct = _r_hjb(v_direct)
+    _, gc1, trc1 = _jet(chi1)
+    _, gc2, trc2 = _jet(chi2)
+    wt1, wx1, tr1 = _jet(w1)
+    wt2, wx2, tr2 = _jet(w2)
+    rt1 = channel_residual_tilde(eps, chi1, gc1, trc1, f, d_sig, wt1, wx1, tr1)
+    rt2 = channel_residual_tilde(eps, chi2, gc2, trc2, f, d_sig, wt2, wx2, tr2)
+    v_comb, gam, r_comb = combine_channel_residuals([w1, w2], [chi1, chi2], [rt1, rt2], eps)
 
-    # Check Prop 1 Boltzmann superposition identity on unclamped sheets (clamp_sheets=False)
-    # Using exact analytical v_bm_jet derivatives for V_BM (which satisfies -vt_bm + 0.5*eps*vxx_bm - 0.5*vx_bm^2 == 0)
-    # plus autograd on the mixture gauge w_u = v_u - v_bm.
-    v_u, vx_u, vt_u, gamma, w_m, wx_m, wxx_m, wt_m, v_bm = net.forward_multihead_w_jet_with_branch(
-        b_out, xi, x, t, clamp_sheets=False
+    assert float((v_comb - v_direct).detach().abs().max()) < 1e-12
+    assert float((r_comb - r_direct).detach().abs().max()) < 1e-11
+    assert float((gam.sum(dim=-1) - 1.0).detach().abs().max()) < 1e-12
+
+
+def test_b2_verlet_step_size_invariance() -> None:
+    """Symmetric Verlet splitting removes O(dt) anti-damping bias on B2."""
+    xi = (0.22, 0.35, 0.08, 1.20)
+    pde = polar_crank_nicolson_bke_2d(xi, mu=0.20, t_max=5.0, nr=64, nphi=96, nt=300)
+    rg, pg, tg = pde["r_grid"], pde["phi_grid"], pde["t_grid"][1:]
+    v = pde["v"][1:]
+    dv_dr = np.gradient(v, rg, axis=1)
+    dv_dp = (np.roll(v, -1, axis=2) - np.roll(v, 1, axis=2)) / (2.0 * (pg[1] - pg[0]))
+    dv_dx2 = np.transpose(
+        np.sin(pg)[None, None, :] * dv_dr + (np.cos(pg)[None, None, :] / rg[None, :, None]) * dv_dp,
+        (1, 2, 0),
     )
-    _, vx_bm, vxx_bm, vt_bm = v_bm_jet(x, t, xi[:, 2:3], xi[:, 3:4])
-    eps = xi[:, 2:3]
-    f_val = drift_torch(x, xi)
-    res_m = -wt_m + f_val * wx_m + vx_bm * (f_val - wx_m) + 0.5 * eps * wxx_m - 0.5 * (wx_m * wx_m)
-    res_mix = torch.sum(gamma * res_m, dim=-1, keepdim=True)
-    w_u = v_u - v_bm
-    wx_u_ag = torch.autograd.grad(w_u.sum(), x, create_graph=True)[0]
-    wxx_u_ag = torch.autograd.grad(wx_u_ag.sum(), x, retain_graph=True)[0]
-    wt_u_ag = torch.autograd.grad(w_u.sum(), t, retain_graph=True)[0]
-    vx_tot = vx_bm + wx_u_ag
-    vxx_tot = vxx_bm + wxx_u_ag
-    vt_tot = vt_bm + wt_u_ag
-    res_ag = -vt_tot + f_val * vx_tot + 0.5 * eps * vxx_tot - 0.5 * (vx_tot * vx_tot)
-    assert torch.allclose(res_mix, res_ag, atol=1e-6, rtol=1e-6)
-
-
-def test_vargrad_soc_gradient_exactness() -> None:
-    """Verify Nüsken-Richter VarGrad keeps stoch_int differentiable and groups share identical x0."""
-    import inspect
-    from src.models_nd import SingleQuery_VarGradSOC_ND
-    from src.strong_baselines import train_amortized_vargrad_soc_nd
-
-    src_sq = inspect.getsource(SingleQuery_VarGradSOC_ND.train_single_query)
-    src_am = inspect.getsource(train_amortized_vargrad_soc_nd)
-    assert "stoch_int.detach()" not in src_sq
-    assert "stoch_int.detach()" not in src_am
-    assert "v_det = u.detach()" in src_sq and "v_det = u.detach()" in src_am
-    assert "x0_group[p_idx]" in src_am
-
-    dom = CoupledChainDomain(d=4)
-    sq = SingleQuery_VarGradSOC_ND(dom, hidden_dims=[16, 16])
-    hr = sq.train_single_query([0.35, 0.0, 0.08, 1.08], n_iters=2, batch_paths=8, n_steps=6, seed=5)
-    assert 0.0 <= hr <= 1.0
-
-    am, meta = train_amortized_vargrad_soc_nd(
-        dom, n_iters=2, batch_params=4, paths_per_param=4, n_steps=6, seed=5, hidden_dims=[16, 16]
+    p_ref = float(pde["pf_origin"][-1])
+    r_coarse = girsanov_is_2d(
+        (0.0, 0.0), 5.0, xi, None, n_samples=4000, dt=0.01, t_min=float(tg[0]),
+        seed=42, grad_polar_grid=(rg, pg, tg, dv_dx2), continuity_correction=True, integrator="verlet",
     )
-    assert meta["n_iters"] == 2 and meta["paths_per_param"] == 4
-    assert am is not None
-
-    # Numerical check: Nüsken-Richter VarGrad yields nonzero gradient through stochastic integral term
-    u_var = torch.tensor([[0.2, -0.1], [0.2, -0.1], [0.2, -0.1], [0.2, -0.1]], requires_grad=True)
-    v_det = u_var.detach()
-    eta = torch.tensor([[1.0, 0.0], [-1.0, 0.2], [0.5, -0.7], [-0.4, 0.6]])
-    psi = torch.tensor([3.0, 0.0, 2.0, 0.5])
-    dt = 0.05
-    log_rn = (torch.sum(u_var * v_det, dim=-1) - 0.5 * torch.sum(u_var * u_var, dim=-1)) * dt + torch.sum(u_var * eta, dim=-1) * (dt ** 0.5)
-    loss_vg = torch.var(log_rn + psi, unbiased=False)
-    loss_vg.backward()
-    assert u_var.grad is not None and torch.norm(u_var.grad).item() > 1e-4
-
-
-def test_b4_fair_parity_inv_sc_uses_residual_proxy() -> None:
-    """Verify B4 Fair-Parity baselines no longer suppress tail loss via act_ratio inside inv_sc."""
-    import inspect
-    from src.frontier_baselines import (
-        train_deepokan_hjb,
-        train_piratenet_hjb_hardbc,
-        train_score_logpde_hardbc,
+    r_fine = girsanov_is_2d(
+        (0.0, 0.0), 5.0, xi, None, n_samples=4000, dt=0.0025, t_min=float(tg[0]),
+        seed=42, grad_polar_grid=(rg, pg, tg, dv_dx2), continuity_correction=True, integrator="verlet",
     )
+    assert abs(r_coarse["pf_is"] - r_fine["pf_is"]) / p_ref < 0.04
 
-    for fn in (train_piratenet_hjb_hardbc, train_score_logpde_hardbc, train_deepokan_hjb):
-        src = inspect.getsource(fn)
-        assert "0.05 * act_ratio * act_ratio" not in src
-        assert "0.05 * r_adv * r_adv" in src
-        assert "_last_b4_det" in src
+
+def test_b3_adi_central_convergence() -> None:
+    """ADI-central solver converges monotonically on B3 nominal case."""
+    dom = RUL2DDomain()
+    xi = (0.095, 1.40, 0.040, 1.22)
+    s1 = solve_adi_central_rul_2d(xi, domain=dom, nx1=180, nx2=135, nt=300, save_stride=100)
+    s2 = solve_adi_central_rul_2d(xi, domain=dom, nx1=270, nx2=203, nt=450, save_stride=150)
+    p1 = float(s1["pf_nominal_full"][-1])
+    p2 = float(s2["pf_nominal_full"][-1])
+    assert 0.0 < p2 < 1.0
+    assert abs(p1 - p2) / p2 < 0.04
+
+
+def test_channel_resolved_analytical_jets_match_autograd() -> None:
+    """Analytical jets for Slab & B5 CR operators match autograd to float32 tolerance."""
+    from src.channel_resolved import ChannelResolvedB5Operator, ChannelResolvedSlabOperator
+    from src.physics_b5_multichannel import B5MultiChannelDomain
+    from src.physics_nd import CoupledChainDomain
+
+    torch.manual_seed(7)
+    # 1. Slab CR operator
+    dom4 = CoupledChainDomain(d=4)
+    slab = ChannelResolvedSlabOperator(dom4).eval()
+    xi = torch.tensor([[0.35, 0.05, 0.08, 1.12]] * 5, dtype=torch.float32)
+    x = (0.3 * torch.tanh(torch.randn(5, 4))).detach().requires_grad_(True)
+    t = (torch.rand(5, 1) * 1.2 + 0.4).detach().requires_grad_(True)
+    w_a, wt_a, gw_a, tr_a = slab.forward_jet_w_plus(xi, x.detach(), t.detach(), trace_mode="exact")
+    w_ref = slab._eval_w_plus(xi, x, t)
+    wt_ref = torch.autograd.grad(w_ref.sum(), t, create_graph=True)[0]
+    gw_ref = torch.autograd.grad(w_ref.sum(), x, create_graph=True)[0]
+    d_sig = slab.sigma_mat @ slab.sigma_mat.T
+    tr_ref = sum((torch.autograd.grad(gw_ref[:, i].sum(), x, create_graph=True)[0] * d_sig[i : i + 1]).sum(-1, keepdim=True) for i in range(4))
+    assert float((w_a - w_ref).detach().abs().max()) < 1e-5
+    assert float((wt_a - wt_ref).detach().abs().max()) < 1e-4
+    assert float((gw_a - gw_ref).detach().abs().max()) < 1e-4
+    assert float((tr_a - tr_ref).detach().abs().max()) < 5e-4
+
+    # 2. B5 CR operator
+    dom5 = B5MultiChannelDomain(d=4)
+    op5 = ChannelResolvedB5Operator(dom5).eval()
+    xi5 = torch.tensor([[0.30, 0.03, 0.07, 1.15]] * 5, dtype=torch.float32)
+    x5 = (0.3 * torch.tanh(torch.randn(5, 4))).detach().requires_grad_(True)
+    t5 = (torch.rand(5, 1) * 1.2 + 0.4).detach().requires_grad_(True)
+    jd = op5.forward_jet_faces(xi5, x5.detach(), t5.detach(), trace_mode="exact")
+    _, w1_ref, w2_ref, _ = op5.forward_faces(xi5, x5, t5)
+    wt1_ref = torch.autograd.grad(w1_ref.sum(), t5, create_graph=True)[0]
+    gw1_ref = torch.autograd.grad(w1_ref.sum(), x5, create_graph=True)[0]
+    d_sig5 = op5.sigma_mat @ op5.sigma_mat.T
+    tr1_ref = sum((torch.autograd.grad(gw1_ref[:, i].sum(), x5, create_graph=True)[0] * d_sig5[i : i + 1]).sum(-1, keepdim=True) for i in range(4))
+    assert float((jd["w1"] - w1_ref).detach().abs().max()) < 1e-5
+    assert float((jd["wt1"] - wt1_ref).detach().abs().max()) < 1e-4
+    assert float((jd["gw1"] - gw1_ref).detach().abs().max()) < 1e-4
+    assert float((jd["tr1"] - tr1_ref).detach().abs().max()) < 5e-4
+

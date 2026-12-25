@@ -800,7 +800,7 @@ def generate_positioning_figure(results_dir: Path, out_dir: Path) -> None:
     # =========================================================================
     ax.text(62.6, 58.3, r"Amortized high-$d$ operator ($\mathcal{G}_\Phi$)", fontsize=6.0, fontweight="bold", fontfamily="Times New Roman", color=C_INK, ha="left", va="bottom", zorder=8)
     ax.text(62.6, 56.5, "LD-PI-DeepONet (This work)", fontsize=4.85, fontweight="bold", fontfamily="Times New Roman", color=C_INK, ha="left", va="bottom", zorder=8)
-    ax.text(97.8, 56.5, "Instant tail & FPFT · certified IS", fontsize=4.65, style="italic", fontfamily="Times New Roman", color=C_INK, ha="right", va="bottom", zorder=8)
+    ax.text(97.8, 56.5, "Tail & FPFT · discrete-chain IS", fontsize=4.65, style="italic", fontfamily="Times New Roman", color=C_INK, ha="right", va="bottom", zorder=8)
 
     x0_g, sx_g, sy_g = 72.2, 5.8, 3.1
     u_g = np.linspace(-1.0, 1.0, 30)
@@ -929,7 +929,7 @@ def generate_positioning_figure(results_dir: Path, out_dir: Path) -> None:
     ax.scatter([x_fork], [y_fork], s=10.5, fc="#FFFFFF", ec=c_vir, lw=0.82, zorder=9.0)
     ax.scatter([x_fork], [y_fork], s=2.8, fc=c_gld, ec="none", zorder=9.1)
     ax.text(84.7, y_top_tip + 2.4, "Mode A:\ntail & FPFT", fontsize=4.4, fontfamily="Times New Roman", color=C_INK, ha="left", va="center", linespacing=1.50, zorder=9)
-    ax.text(84.7, y_top_tip - 2.1, "Mode B:\ncertified IS", fontsize=4.4, fontfamily="Times New Roman", color=C_INK, ha="left", va="center", linespacing=1.50, zorder=9)
+    ax.text(84.7, y_top_tip - 2.1, "Mode B:\nGirsanov IS", fontsize=4.4, fontfamily="Times New Roman", color=C_INK, ha="left", va="center", linespacing=1.50, zorder=9)
 
     gx_a, gy_a, gw_a, gh_a = 91.6, y_top_tip + 1.35, 5.8, 2.45
     ax.annotate("", xy=(gx_a, gy_a + gh_a), xytext=(gx_a, gy_a), arrowprops={"arrowstyle": "-|>", "color": "#56697F", "lw": 0.48, "shrinkA": 0, "shrinkB": 0, "mutation_scale": 3.4}, zorder=8.5)
@@ -1054,7 +1054,7 @@ def generate_positioning_figure(results_dir: Path, out_dir: Path) -> None:
     ax.scatter([60.6], [51.4], s=10.0, fc="#FFFFFF", ec=c_vir, lw=0.88, zorder=6.5)
     ax.text(50.0, 58.55, "Doob–Girsanov control", fontsize=5.05, fontweight="bold", fontfamily="Times New Roman", color=C_INK, ha="center", va="bottom", zorder=7)
     ax.text(50.0, 56.35, r"$\tilde{f} = f - D_\Sigma \nabla_x \hat{V}_\Phi$", fontsize=4.8, fontfamily="Times New Roman", color=C_INK, ha="center", va="bottom", zorder=7)
-    ax.text(50.0, 54.35, "Active tube & certified IS", fontsize=4.65, style="italic", fontfamily="Times New Roman", color=C_INK, ha="center", va="bottom", zorder=7)
+    ax.text(50.0, 54.35, "Active tube & Girsanov IS", fontsize=4.65, style="italic", fontfamily="Times New Roman", color=C_INK, ha="center", va="bottom", zorder=7)
 
     ax.annotate("", xy=(60.6, 46.2), xytext=(39.4, 46.2), arrowprops={"arrowstyle": "-|>", "color": c_grp, "lw": 0.88, "ls": "--", "connectionstyle": "arc3,rad=0.14", "shrinkA": 0, "shrinkB": 0, "mutation_scale": 6.6}, zorder=5)
     ax.scatter([39.4], [46.2], s=8.5, fc="#FFFFFF", ec=c_grp, lw=0.75, zorder=6.5)
@@ -1105,7 +1105,7 @@ def generate_positioning_figure(results_dir: Path, out_dir: Path) -> None:
             tx_c, ty_c = -math.sin(ar), math.cos(ar)
             ax.annotate("", xy=(px_r + 0.22 * tx_c, py_r + 0.22 * ty_c), xytext=(px_r - 0.22 * tx_c, py_r - 0.22 * ty_c), arrowprops={"arrowstyle": "-|>", "color": c_vir_dk, "lw": 0.72, "shrinkA": 0, "shrinkB": 0, "mutation_scale": 4.2}, zorder=6)
     ax.text(cx_s, cy_s + 2.35, "LD-PI-DeepONet", fontsize=5.35, fontweight="bold", fontfamily="Times New Roman", color=C_INK, ha="center", va="center", zorder=7)
-    ax.text(cx_s, cy_s + 0.25, "Closed rare-event\nSciML duality", fontsize=4.5, style="italic", fontfamily="Times New Roman", color=C_INK, ha="center", va="center", linespacing=1.28, zorder=7)
+    ax.text(cx_s, cy_s + 0.25, "Coupled operator\n& IS feedback", fontsize=4.5, style="italic", fontfamily="Times New Roman", color=C_INK, ha="center", va="center", linespacing=1.28, zorder=7)
     ax.plot([cx_s - 3.55, cx_s + 3.55], [cy_s - 1.32, cy_s - 1.32], color="#B8BFC6", lw=0.42, ls="-", zorder=6.2)
     ax.text(cx_s, cy_s - 2.22, r"$\Omega\!\leftrightarrow\!P_f\!\leftrightarrow\!V\!\leftrightarrow\!\mathcal{G}_\Phi$", fontsize=4.35, fontfamily="Times New Roman", color=C_INK, ha="center", va="center", zorder=7)
 
@@ -1596,8 +1596,8 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
 \node[tinytext,anchor=west,inner sep=0.6pt] at (8.00,3.26) {{$0$}};
 \node[tinytext,anchor=west,inner sep=0.6pt] at (8.00,5.7267) {{$1$}};
 
-% Equation (b)
-\node[font=\fontsize{{5.6}}{{6.8}}\selectfont,align=center] at (3.58,1.86) {{$V_{{\mathrm{{IG}}}}(d_n,v_n,t_0)=-\varepsilon\log\!\Big[\Phi_{{\mathcal{{N}}}}\!\Big(\tfrac{{-d_n+v_n t_0}}{{\sqrt{{\varepsilon t_0}}}}\Big)+e^{{\frac{{2d_n v_n}}{{\varepsilon}}}}\Phi_{{\mathcal{{N}}}}\!\Big(\tfrac{{-d_n-v_n t_0}}{{\sqrt{{\varepsilon t_0}}}}\Big)\Big]\;\,(\sigma_n{{=}}1)$}};
+% Equation (b) — shifted right & slightly tighter so leading V is never clipped
+\node[font=\fontsize{{5.1}}{{6.4}}\selectfont,align=center] at (4.18,1.86) {{$V_{{\mathrm{{IG}}}}(d_n,v_n,t_0)=-\varepsilon\log\!\Big[\Phi_{{\mathcal{{N}}}}\!\Big(\tfrac{{-d_n+v_n t_0}}{{\sqrt{{\varepsilon t_0}}}}\Big)+e^{{\frac{{2d_n v_n}}{{\varepsilon}}}}\Phi_{{\mathcal{{N}}}}\!\Big(\tfrac{{-d_n-v_n t_0}}{{\sqrt{{\varepsilon t_0}}}}\Big)\Big]\;(\sigma_n{{=}}1)$}};
 
 
 % ==================== PANEL (c): THEOREM 1 IDENTITY & VARIANCE COLLAPSE ====================
@@ -1677,7 +1677,7 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
 
 % --- Vertical projection bridge ---
 \draw[arr,mteal!85!black,line width=0.85pt] (12.40,7.22)--(12.40,6.32);
-\node[tinytext,fill=white,inner sep=1.2pt] at (12.40,6.78) {{$\delta_{{\mathrm{{BC}}}}=0,\;\mathcal{{R}}_{{\mathrm{{HJB}}}}\to 0$ on tube}};
+\node[tinytext,fill=white,inner sep=1.2pt] at (12.40,6.78) {{$\delta_{{\mathrm{{BC}}}},\delta_{{\mathrm{{IC}}}}=0,\;\mathcal{{R}}_{{\mathrm{{HJB}}}}\to 0$ on tube}};
 
 % --- c-bottom: Variance collapse on log(Y_hat) ---
 \draw[mathaxis] (9.12,3.38)--(15.96,3.38);
@@ -1709,12 +1709,12 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
 \draw[wire,morange!85!black,line width=0.52pt] (9.48,2.53)--(9.48,2.71) (14.62,2.53)--(14.62,2.71);
 \node[tinytext] at (12.05,2.40) {{spread $\propto \|\mathcal{{R}}_{{\mathrm{{HJB}}}}\|_{{L^2(\tilde{{\mathbb{{P}}}})}}/\varepsilon$ (Thm.~1)}};
 
-% Equation (c): Theorem 1
-\node[font=\fontsize{{6.0}}{{7.2}}\selectfont] at (12.42,1.86) {{$\hat{{Y}} = \mathbf{{1}}_{{\{{\tau_D<T\}}}}\tfrac{{d\mathbb{{P}}}}{{d\tilde{{\mathbb{{P}}}}}}\big|_{{\mathcal{{F}}_{{\tau_D}}^\circ}} = \mathbf{{1}}_{{\{{\tau_D<T\}}}}\hat{{P}}_f(x_0,T)\exp\!\big(\tfrac{{\delta_{{\mathrm{{BC}}}}}}{{\varepsilon}} + \tfrac{{1}}{{\varepsilon}}\!\int_0^{{\tau_D\wedge T}}\!\mathcal{{R}}_{{\mathrm{{HJB}}}}(\tilde{{X}}_s,T-s)\,\mathrm{{d}}s\big)$}};
+% Equation (c): 3-Term Truncated [t_min, T] Identity (A)
+\node[font=\fontsize{{5.5}}{{6.7}}\selectfont] at (12.42,1.86) {{$\hat{{Y}} = \mathbf{{1}}_{{\{{\sigma=\tau_D\}}}}\tfrac{{d\mathbb{{P}}}}{{d\tilde{{\mathbb{{P}}}}}}\big|_{{\mathcal{{F}}_\sigma}} = \hat{{P}}_f(x_0,T)\exp\!\big(\tfrac{{\delta_{{\mathrm{{BC}}}}+\delta_{{\mathrm{{IC}}}}}}{{\varepsilon}} + \tfrac{{1}}{{\varepsilon}}\!\int_0^{{\sigma}}\!\mathcal{{R}}_{{\mathrm{{HJB}}}}\,\mathrm{{d}}s\big)$}};
 
 % ==================== FULL-WIDTH BOOKTABS FOOTER ====================
 \draw[wire,line width=0.60pt] (0.12,1.32)--(16.39,1.32);
-\node[eq] at (8.255,0.86) {{$\mathrm{{Var}}_{{\tilde{{\mathbb{{P}}}}}}(\hat{{Y}}) = \begin{{cases}} 0, & \delta_{{\mathrm{{BC}}}} = 0\;\text{{(Hard-BC }}\psi_{{\partial D}}\text{{)}} \;\wedge\; \mathcal{{R}}_{{\mathrm{{HJB}}}}(\tilde{{X}}_s, T-s) = 0\;\text{{on }}\tilde{{\mathbb{{P}}}}\text{{-tube (a, c)}}, \\ > 0, & \text{{soft BC (Cor.~1.1) or off-tube HJB residual (Thm.~1)}}. \end{{cases}}$}};
+\node[font=\fontsize{{5.6}}{{6.8}}\selectfont] at (8.255,0.86) {{$\mathrm{{Var}}_{{\tilde{{\mathbb{{P}}}}}}(\hat{{Y}}) = \begin{{cases}} 0, & \delta_{{\mathrm{{BC}}}}=0\;\wedge\;\delta_{{\mathrm{{IC}}}}=0\;\wedge\;\mathcal{{R}}_{{\mathrm{{HJB}}}}(\tilde{{X}}_s,T-s)=0\;\text{{on }}\tilde{{\mathbb{{P}}}}\text{{-tube (no local-time gap)}}, \\ > 0, & \text{{varying soft-BC (osc}}>0\text{{), }}\delta_{{\mathrm{{IC}}}}\text{{ mismatch, or nonzero on-tube }}\mathcal{{R}}_{{\mathrm{{HJB}}}}\text{{ (Thm.~1)}}. \end{{cases}}$}};
 % Bottom footer removed (caption owned by LaTeX)
 
 \end{{pgfinterruptboundingbox}}
@@ -1957,8 +1957,8 @@ def generate_mechanism_caustic_stde_tube(results_dir: Path, out_dir: Path) -> No
 \draw[fill=mteal,draw=white,line width=0.45pt] (axis cs:46,8) circle[radius=1.35pt];
 \node[tinytext,fill=white,inner sep=0.8pt,align=right,anchor=east] at (axis cs:44.5,22.0) {{$\mathcal{{O}}(d/K)$\\speedup}};
 
-\node[tinytext,anchor=south east] at (axis cs:38,39) {{Autograd $\mathcal{{O}}(d)$}};
-\node[tinytext,anchor=north] at (axis cs:29.5,6.6) {{Split STDE $\mathcal{{O}}(K)$}};
+\node[tinytext,anchor=south east] at (axis cs:38,39) {{Autograd $d$ sweeps}};
+\node[tinytext,anchor=north] at (axis cs:29.5,6.6) {{Split STDE $K$ sweeps}};
 \end{{axis}}
 
 % Equation (b)
@@ -1976,7 +1976,7 @@ def generate_mechanism_caustic_stde_tube(results_dir: Path, out_dir: Path) -> No
 % Stage 1: Warm-Up (frameless open typography, explicit spacing -> ov=0)
 \node[tinytext,align=center] (p1h) at (1.30,4.30) {{\textbf{{Warm-Up}}}};
 \node[tinytext,align=center] (p1m) at (1.30,3.90) {{Global $\mu_0$ + IG-IC}};
-\node[tinytext,align=center] (p1b) at (1.30,3.46) {{initializes $\Phi_{{\mathrm{{EMA}}}}^{{(0)}}$}};
+\node[tinytext,align=center] (p1b) at (1.30,3.46) {{initializes $\Phi^{{(0)}}$}};
 
 % Stage 2: Convex Mixture Junction (+)
 \draw[wire,fill=white] (4.08,3.90) circle[radius=0.28cm];
@@ -2008,7 +2008,7 @@ def generate_mechanism_caustic_stde_tube(results_dir: Path, out_dir: Path) -> No
 \foreach \px/\py in {{5.86/3.95,7.32/4.11,8.78/4.27,5.76/3.57,7.22/3.68,8.68/3.75}}{{
   \draw[fill=mteal,draw=white,line width=0.35pt] (\px,\py) circle[radius=1.20pt];
 }}
-\node[tinytext,anchor=south] at (7.36,4.90) {{Girsanov flow $\tilde{{f}} = f - D_\Sigma\nabla_x\hat{{V}}_{{\Phi_{{\mathrm{{EMA}}}}}}$}};
+\node[tinytext,anchor=south] at (7.36,4.90) {{Girsanov flow $\tilde{{f}} = f - D_\Sigma\nabla_x\hat{{V}}_{{\Phi^{{(k)}}}}$}};
 
 % Stage 4: Action-gated corridor B_tube + boundary hit density (frameless, pure white)
 \draw[mteal,densely dashed,line width=0.60pt]
@@ -2048,24 +2048,24 @@ def generate_mechanism_caustic_stde_tube(results_dir: Path, out_dir: Path) -> No
 \draw[arr,mteal,line width=0.88pt] (9.58,3.68)--(10.30,3.68);
 \node[tinytext,anchor=south,inner sep=0.6pt] at (9.94,3.82) {{$\tilde{{X}}_{{t_j}}$}};
 
-% Overhead Closed-Loop EMA Feedback Arc (frameless teacher node)
-\node[tinytext,fill=white,inner xsep=1.2mm,inner ysep=0.6mm] (ema) at (8.60,5.72) {{$\Phi_{{\mathrm{{EMA}}}}^{{(k)}}$ teacher}};
+% Overhead Closed-Loop Live Feedback Arc (matches code: live parameters harvest B_tube)
+\node[tinytext,fill=white,inner xsep=1.2mm,inner ysep=0.6mm] (ema) at (8.60,5.72) {{live $\Phi^{{(k)}}$ rollout}};
 \draw[arr,mamber,densely dashed,line width=0.82pt] (12.46,4.86) |- (ema.east);
 \draw[arr,mamber,densely dashed,line width=0.82pt] (ema.west) -| (4.08,4.20);
 \node[tinytext,anchor=west] at (4.22,5.56) {{$\alpha_{{\mathrm{{tube}}}}\in(0,1)$}};
-\node[tinytext,anchor=west] at (12.58,5.32) {{EMA refresh}};
+\node[tinytext,anchor=west] at (12.58,5.32) {{refresh}};
 
 % Equation (c)
-\node[eq] at (8.255,1.84) {{$\mu^{{(k+1)}} = (1-\alpha_{{\mathrm{{tube}}}})\mu_0 + \alpha_{{\mathrm{{tube}}}}\,\mathcal{{B}}_{{\mathrm{{tube}}}}\!\big(\Phi_{{\mathrm{{EMA}}}}^{{(k)}};\,\hat{{V}}_\Phi/\varepsilon \leq c_{{\max}}\big),\qquad \sum_j w_j = 1$}};
+\node[eq] at (8.255,1.84) {{$\mu^{{(k+1)}} = (1-\alpha_{{\mathrm{{tube}}}})\mu_0 + \alpha_{{\mathrm{{tube}}}}\,\mathcal{{B}}_{{\mathrm{{tube}}}}\!\big(\Phi^{{(k)}};\,\hat{{V}}_\Phi/\varepsilon \leq c_{{\max}}\big),\qquad \sum_j w_j = 1$}};
 
 % ==================== FULL-WIDTH BOOKTABS SUMMARY ====================
 \draw[wire,line width=0.65pt] (0.12,1.36)--(16.39,1.36);
 \node[tinytext] at (2.84,1.16) {{\textbf{{(a) Caustic LSE}}}};
 \node[tinytext] at (8.255,1.16) {{\textbf{{(b) Split STDE}}}};
-\node[tinytext] at (13.67,1.16) {{\textbf{{(c) EMA Corridor}}}};
+\node[tinytext] at (13.67,1.16) {{\textbf{{(c) Live Corridor}}}};
 \draw[wire,line width=0.38pt] (0.12,0.96)--(16.39,0.96);
 \node[tinytext] at (2.84,0.70) {{$\operatorname{{Var}}_\gamma(\Sigma^\top\nabla V)$ cancels (Prop.~1)}};
-\node[tinytext] at (8.255,0.70) {{$\mathbb{{E}}[\mathcal{{R}}_{{K/2}}^{{(A)}}\mathcal{{R}}_{{K/2}}^{{(B)}}]=\mathcal{{R}}_{{\mathrm{{HJB}}}}^2$, $\mathcal{{O}}(K)$}};
+\node[tinytext] at (8.255,0.70) {{$\mathbb{{E}}[\mathcal{{R}}_{{K/2}}^{{(A)}}\mathcal{{R}}_{{K/2}}^{{(B)}}]=\mathcal{{R}}_{{\mathrm{{HJB}}}}^2$, $K$ sweeps}};
 \node[tinytext] at (13.67,0.70) {{$\hat{{V}}_\Phi/\varepsilon\leq c_{{\max}}$, $\alpha_{{\mathrm{{tube}}}}\in(0,1)$, $\{{t_j,w_j\}}$}};
 % Bottom footer removed (caption owned by LaTeX)
 

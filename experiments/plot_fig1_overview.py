@@ -2213,7 +2213,7 @@ def generate_fig1_architecture(results_dir: Path, out_dir: Path, lat_lo: float, 
 % --- 2b: Split Rademacher-Sigma STDE ---
 \draw[black!24,line width=0.38pt] (5.42,4.90)--(10.98,4.90);
 \node[tinytext,anchor=west] at (5.42,5.09) {\textbf{2b. Split Rademacher--$\Sigma$ STDE}};
-\node[tinytext,anchor=east] at (10.98,5.09) {$\mathcal{O}(K)$ jet};
+\node[tinytext,anchor=east] at (10.98,5.09) {$K$ sweeps};
 
 % Left motif: anisotropic D_Sigma ellipsoid with bipolar Z = Sigma*eta probes (frameless)
 \node[font=\fontsize{6.2}{7.4}\selectfont] at (6.75,4.54) {$D_\Sigma = \Sigma\Sigma^\top,\;\boldsymbol{\eta}\in\{\pm 1\}^q$};
@@ -2244,7 +2244,7 @@ def generate_fig1_architecture(results_dir: Path, out_dir: Path, lat_lo: float, 
 
 % Equation line 2b (frameless)
 \draw[black!18,line width=0.30pt] (5.56,2.80)--(10.86,2.80);
-\node[font=\fontsize{6.0}{7.2}\selectfont] at (8.21,2.48) {$\mathcal{L}_{\mathrm{PDE}}=\mathbb{E}[w_{\mathrm{det}}^2\,\mathcal{R}_{K/2}^{(A)}\mathcal{R}_{K/2}^{(B)}],\; \mathbb{E}_Z[\widehat{\mathcal{D}}_K]=\mathrm{tr}(D_\Sigma\nabla_x^2\hat{V}_\Phi)$};
+\node[font=\fontsize{6.0}{7.2}\selectfont] at (8.21,2.48) {$\mathcal{L}_{\mathrm{PDE}}=\mathbb{E}[w_{\mathrm{det}}^2\,\mathcal{R}_{K/2}^{(A)}\mathcal{R}_{K/2}^{(B)}],\; \mathbb{E}_Z[\widehat{\mathcal{D}}_{m,K}]=\mathrm{tr}(D_\Sigma\nabla_x^2 V_m)$};
 
 % ==================== COLUMN III: CORRIDOR & DUAL INFERENCE ====================
 % --- 3a: Phase-2 Doob-Girsanov corridor ---
@@ -2337,7 +2337,7 @@ def generate_fig1_architecture(results_dir: Path, out_dir: Path, lat_lo: float, 
 \node[font=\fontsize{6.3}{8.6}\selectfont,align=center] at (10.77,1.12) {\textbf{Offline Split-STDE Update}\\$\nabla_\Phi(\mathcal{L}_{\mathrm{PDE}}+\mathcal{L}_{\mathrm{sheet}}+\lambda_{\mathrm{IC}}\mathcal{L}_{\mathrm{IC}})$};
 \draw[arr,black!75,densely dashed,line width=0.78pt] (9.68,1.52)--(9.68,2.24);
 
-\node[font=\fontsize{6.3}{8.6}\selectfont,align=center] at (14.95,1.12) {\textbf{EMA Teacher} $\Phi_{\mathrm{EMA}}^{(k)}$\\harvests $\mathcal{B}_{\mathrm{tube}}$};
+\node[font=\fontsize{6.3}{8.6}\selectfont,align=center] at (14.95,1.12) {\textbf{Live Policy} $\Phi^{(k)}$\\harvests $\mathcal{B}_{\mathrm{tube}}$};
 
 % Right-to-left offline loop connectors
 \draw[arr,black!75,densely dashed,line width=0.78pt] (13.94,1.12)--(12.82,1.12);

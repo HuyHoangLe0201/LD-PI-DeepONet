@@ -181,14 +181,31 @@ def _make_multisaddle_figure(plot_data: np.lib.npyio.NpzFile, out_dir: Path) -> 
     sym_split_x = -0.58 + 1.16 * (sym_p / 100.0)
     asym_split_x = -0.58 + 1.16 * (asym_p / 100.0)
 
+    # Zero-rollout LD-PI-DeepONet-CR branching curve (3-seed mean from rev_b5_multichannel.json)
+    cr_coords = ""
+    b5_path = out_dir.parent / "rev_b5_multichannel.json"
+    if b5_path.exists():
+        b5_data = json.loads(b5_path.read_text(encoding="utf-8"))
+        cr_seeds = b5_data.get("b4_cr_orig_seeds", [])
+        if cr_seeds:
+            d_vals = [float(r["delta"]) for r in cr_seeds[0]["rows"]]
+            g_means = [float(np.mean([s["rows"][i]["gamma_pos_modeA"] for s in cr_seeds])) for i in range(len(d_vals))]
+            cr_coords = _pts_coords(np.array(d_vals), np.array(g_means))
+
+    cr_plot_cmd = (
+        rf"\addplot[mblue,solid,line width=1.18pt,mark=diamond*,mark size=1.55pt,mark options={{solid,fill=white}}] coordinates {{{cr_coords}}};"
+        "\n" + r"\addlegendentry{LD-CR (Mode~A)}"
+        if cr_coords else ""
+    )
+
     body = r"""
 \definecolor{mrose}{HTML}{555555}
 \begin{document}
 \begin{tikzpicture}
 \useasboundingbox (0,0) rectangle (16.51cm,6.62cm);
 
-\node[head] at (0.20cm,6.24cm) {(a) Symmetric ($\delta = 0$)};
-\node[head] at (5.76cm,6.24cm) {(b) Asymmetric ($\delta = 0.20$)};
+\node[head] at (0.20cm,6.24cm) {(a) Symmetric slab ($\delta = 0$)};
+\node[head] at (5.76cm,6.24cm) {(b) Asymmetric slab ($\delta = 0.20$)};
 \node[head] at (10.30cm,6.24cm) {(c) Channel branching ratio};
 
 % Panel (a): Symmetric multi-saddle corridors
@@ -304,6 +321,8 @@ def _make_multisaddle_figure(plot_data: np.lib.npyio.NpzFile, out_dir: Path) -> 
   coordinates {@MEAN_IS100@};
 \addlegendentry{LD+IS (100\% Tube)}
 
+@CR_PLOT_CMD@
+
 \node[draw=none,fill=white,fill opacity=0.88,text opacity=1,
       inner sep=1.4pt,font=\fontsize{5.9}{6.8}\selectfont\bfseries,anchor=north west]
   at (axis cs:-0.005,1.03) {Mean abs.\ err.\ = @MAE_SUS@};
@@ -331,6 +350,7 @@ def _make_multisaddle_figure(plot_data: np.lib.npyio.NpzFile, out_dir: Path) -> 
         .replace("@MEAN_AMS@", _mean_coords("chan_pos_ams"))
         .replace("@MEAN_IS70@", _mean_coords("chan_pos_is_70_30"))
         .replace("@MEAN_IS100@", _mean_coords("chan_pos_is_100"))
+        .replace("@CR_PLOT_CMD@", cr_plot_cmd)
         .replace("@MAE_SUS@", f"{mae_sus:.3f}")
     )
     pps._compile_tikz_figure(tex_src, "fig_m4_multisaddle_corridor", out_dir.parent, out_dir)
@@ -469,7 +489,7 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, o
         lre_b_cmds.append(rf"\addplot[{tcol},{lstyle},{mopt_str},forget plot] coordinates {{{coords}}};")
 
     # Panel (c): Cross-dimension Tail LRE trajectory (d = 4, 8, 10, 20, 50)
-    # Use promoted Fair-Parity Hard-BC checkpoints (3-seed mean at d=8, seed=42 at d=4,10,20,50)
+    # Prefer converged model-neutral 1-D-PDE-guided tight IS (rev_b4_tight_neutral.json)
     dims = [4, 8, 10, 20, 50]
     ev = metrics["evaluation"]
     dim_maps: dict[int, dict[str, dict[str, float]]] = {
@@ -479,23 +499,49 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, o
         20: {k: dict(v) for k, v in ev["d20_summary"]["tail_summary"].items()},
         50: {k: dict(v) for k, v in ev["d50_summary"]["tail_summary"].items()},
     }
-    fp_hd_path = out_dir.parent / "revision_b4_highd_fp.json"
-    if fp_hd_path.exists():
-        fp_hd = json.loads(fp_hd_path.read_text(encoding="utf-8"))["dims"]
-        for d_i in (4, 10, 20, 50):
+    neutral_path = out_dir.parent / "rev_b4_tight_neutral.json"
+    reduced_1d_vals: dict[int, float] = {}
+    if neutral_path.exists():
+        nd = json.loads(neutral_path.read_text(encoding="utf-8"))["by_dim"]
+        key_map = {
+            "LD-Full": "ld_full",
+            "Vanilla-BKE": "vanilla_bke",
+            "Log-PDE-FP": "score_logpde_hardbc",
+            "PirateNet-FP": "piratenet_hjb_hardbc",
+            "DeepOKAN-FP": "deepokan_hjb",
+        }
+        for d_i in dims:
             dk = f"d{d_i}"
-            if dk in fp_hd:
-                for mk_fp in ("score_logpde_hardbc", "piratenet_hjb_hardbc", "deepokan_hjb"):
-                    if mk_fp in fp_hd[dk]:
-                        dim_maps[d_i][mk_fp] = dict(fp_hd[dk][mk_fp])
-    fp_3s_path = out_dir.parent / "revision_fair_parity_3seed.json"
-    if fp_3s_path.exists():
-        fp_b4 = json.loads(fp_3s_path.read_text(encoding="utf-8"))["benchmarks"]["b4"]["methods"]
-        for mk_fp in ("score_logpde_hardbc", "piratenet_hjb_hardbc", "deepokan_hjb"):
-            if mk_fp in fp_b4:
-                # Match seed=42 (per_seed[0]) uniformly across d in {4, 8, 10, 20, 50}
-                dim_maps[8][mk_fp] = {"lre_1e-6_1e-4": float(fp_b4[mk_fp]["lre_1e-6_1e-4"]["per_seed"][0])}
+            if dk in nd:
+                reduced_1d_vals[d_i] = float(nd[dk]["reduced_1d_ou"]["lre_tail"])
+                for nk, mk_t in key_map.items():
+                    if nk in nd[dk]["models_vs_neutral_is"]:
+                        dim_maps[d_i][mk_t] = {"lre_1e-6_1e-4": float(nd[dk]["models_vs_neutral_is"][nk]["lre_tail"])}
+    else:
+        fp_hd_path = out_dir.parent / "revision_b4_highd_fp.json"
+        if fp_hd_path.exists():
+            fp_hd = json.loads(fp_hd_path.read_text(encoding="utf-8"))["dims"]
+            for d_i in (4, 10, 20, 50):
+                dk = f"d{d_i}"
+                if dk in fp_hd:
+                    for mk_fp in ("score_logpde_hardbc", "piratenet_hjb_hardbc", "deepokan_hjb"):
+                        if mk_fp in fp_hd[dk]:
+                            dim_maps[d_i][mk_fp] = dict(fp_hd[dk][mk_fp])
+        fp_3s_path = out_dir.parent / "revision_fair_parity_3seed.json"
+        if fp_3s_path.exists():
+            fp_b4 = json.loads(fp_3s_path.read_text(encoding="utf-8"))["benchmarks"]["b4"]["methods"]
+            for mk_fp in ("score_logpde_hardbc", "piratenet_hjb_hardbc", "deepokan_hjb"):
+                if mk_fp in fp_b4:
+                    dim_maps[8][mk_fp] = {"lre_1e-6_1e-4": float(fp_b4[mk_fp]["lre_1e-6_1e-4"]["per_seed"][0])}
     lre_c_cmds: list[str] = []
+    if reduced_1d_vals:
+        rcoords = " ".join(f"({d},{reduced_1d_vals[d]:.5f})" for d in dims if d in reduced_1d_vals)
+        lre_c_cmds.append(
+            rf"\addplot[black!55,densely dashed,line width=0.95pt,mark=none,forget plot] coordinates {{{rcoords}}};"
+        )
+        lre_c_cmds.append(
+            r"\node[anchor=west,font=\fontsize{4.9}{5.7}\selectfont,fill=white,fill opacity=0.88,text opacity=1,text=black!80,inner sep=0.6pt] at (axis cs:21.5,0.036) {1-D OU PDE};"
+        )
     for mkey in ["vanilla_bke", "ce_hjb", "score_logpde", "deepokan_hjb", "piratenet_hjb_hardbc", "score_logpde_hardbc", "ld_full"]:
         ds_m = [d for d in dims if mkey in dim_maps[d]]
         ys = [float(dim_maps[d][mkey]["lre_1e-6_1e-4"]) for d in ds_m]
@@ -507,9 +553,20 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, o
         mopt_str = f"mark={tmk},mark size={ms_lre},mark options={{solid" + (f",fill={tfill}}}" if tfill != "none" else "}")
         lre_c_cmds.append(rf"\addplot[{tcol},{lstyle},{mopt_str},forget plot] coordinates {{{coords}}};")
 
+    # Optional 3-seed d=50 marker if completed
+    d50_note = ""
+    d50_path = out_dir.parent / "rev_extra_d50.json"
+    if d50_path.exists():
+        d50_j = json.loads(d50_path.read_text(encoding="utf-8"))
+        ld_s = d50_j.get("ld_full_3seed", {})
+        if len(ld_s.get("per_seed", [])) >= 3:
+            d50_note = rf" (3s: {float(ld_s['lre_tail_mean']):.3f})"
+
     y_ld50 = float(dim_maps[50]["ld_full"]["lre_1e-6_1e-4"])
     y_sc50 = float(dim_maps[50]["score_logpde_hardbc"]["lre_1e-6_1e-4"])
     y_pir50 = float(dim_maps[50]["piratenet_hjb_hardbc"]["lre_1e-6_1e-4"])
+    y_ld_min = min(float(dim_maps[d]["ld_full"]["lre_1e-6_1e-4"]) for d in dims)
+    y_ld_max = max(float(dim_maps[d]["ld_full"]["lre_1e-6_1e-4"]) for d in dims)
 
     body = r"""
 \definecolor{mrose}{HTML}{555555}
@@ -591,12 +648,12 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, o
   at={(12.20cm,1.20cm)},width=4.02cm,height=4.38cm,
   xmode=log,log basis x=10,
   ymode=log,log basis y=10,
-  xmin=3.5,xmax=68.0,ymin=0.012,ymax=15.0,
+  xmin=3.5,xmax=68.0,ymin=0.0042,ymax=15.0,
   xtick={4,10,20,50},xticklabels={4,10,20,50},
   ytick={0.01,0.1,1,10},
   yticklabels={{$10^{-2}$},{$10^{-1}$},{$10^{0}$},{$10^{1}$}},
   xlabel={State dimension $d$},
-  ylabel={Tail $\mathrm{LRE}_{[10^{-6},10^{-4}]}$},
+  ylabel={Tail $\mathrm{LRE}_{[10^{-6},10^{-4}]}$ (Neutral IS)},
   xlabel style={at={(axis description cs:0.5,-0.145)},anchor=north},
   ylabel style={at={(axis description cs:-0.21,0.5)},anchor=south},
 ]
@@ -610,7 +667,7 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, o
 \coordinate (r50pt) at (axis cs:32.0,0.235);
 \coordinate (blowpt) at (axis cs:5.2,2.05);
 \coordinate (blowarr) at (axis cs:44.0,@Y_PIR50@);
-\coordinate (ldsumpt) at (axis cs:18.5,0.020);
+\coordinate (ldsumpt) at (axis cs:18.5,0.0066);
 \end{axis}
 
 \node[draw=none,fill=white,fill opacity=0.88,text opacity=1,
@@ -623,8 +680,8 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, o
 \draw[->,>=Latex,black,line width=0.55pt] (blow.south east) -- (blowarr);
 
 \node[draw=none,fill=white,fill opacity=0.88,text opacity=1,
-      align=center,inner sep=1.2pt,font=\fontsize{5.4}{6.2}\selectfont\bfseries]
-  at (ldsumpt) {LD-Full: 0.033--0.045\\Log-PDE (FP): @SC50_STR@};
+      align=center,inner sep=1.2pt,font=\fontsize{5.3}{6.1}\selectfont\bfseries]
+  at (ldsumpt) {LD-Full: @LD_RANGE@@D50_NOTE@\\Log-PDE (FP): @SC50_STR@};
 
 \end{tikzpicture}
 \end{document}
@@ -639,6 +696,8 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, o
         "@RATIO_50@": f"{y_pir50 / y_ld50:.1f}",
         "@PIR50_STR@": f"{y_pir50:.3f}",
         "@SC50_STR@": f"{y_sc50:.3f}",
+        "@LD_RANGE@": f"{y_ld_min:.3f}--{y_ld_max:.3f}",
+        "@D50_NOTE@": d50_note,
         "@Y_PIR50@": f"{y_pir50:.5f}",
     }
     for k, v in repls.items():
@@ -685,9 +744,16 @@ def _make_stde_scaling_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, ou
     y_brk_hi_a = float(r_max["autograd_exact_ms"]) * 0.90
 
     d8_sum = metrics["evaluation"]["d8_tail_summary"]
-    lre_k1 = float(d8_sum["ld_stde_k1"]["lre_1e-6_1e-4"])
-    lre_k8 = float(d8_sum["ld_full"]["lre_1e-6_1e-4"])
-    lre_ex = float(d8_sum["ld_exact"]["lre_1e-6_1e-4"])
+    ex_stde_path = out_dir.parent / "rev_extra_stde.json"
+    if ex_stde_path.exists():
+        ex_st = json.loads(ex_stde_path.read_text(encoding="utf-8"))
+        lre_k1 = float(ex_st["K1_unsplit"]["lre_tail"])
+        lre_k8 = float(ex_st["K8_split_4p4_full"]["lre_tail"])
+        lre_ex = float(ex_st["exact_hess"]["lre_tail"])
+    else:
+        lre_k1 = float(d8_sum["ld_stde_k1"]["lre_1e-6_1e-4"])
+        lre_k8 = float(d8_sum["ld_full"]["lre_1e-6_1e-4"])
+        lre_ex = float(d8_sum["ld_exact"]["lre_1e-6_1e-4"])
 
     be_sync_path = out_dir.parent / "revision_breakeven_synced.json"
     if be_sync_path.exists():
@@ -850,13 +916,13 @@ def _make_stde_scaling_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, ou
 
 % Frameless opaque white mask for zoomed break-even inset in upper-left of panel (b)
 \fill[white,fill opacity=1]
-  (9.74cm,3.88cm) rectangle (12.90cm,5.99cm);
-\node[font=\fontsize{5.7}{6.5}\selectfont\bfseries,anchor=south] at (11.32cm,5.70cm)
+  (9.72cm,3.88cm) rectangle (12.42cm,5.99cm);
+\node[font=\fontsize{5.6}{6.4}\selectfont\bfseries,anchor=south] at (11.10cm,5.70cm)
   {Break-even $N^*\in\{@NSTAR_SOC@, @NSTAR_SUS@\}$};
 
 \begin{axis}[
   mresult,
-  at={(10.74cm,4.48cm)},width=1.96cm,height=1.14cm,
+  at={(10.48cm,4.48cm)},width=1.82cm,height=1.14cm,
   xmin=0,xmax=96,ymin=0,ymax=540,
   xtick={0,30,60,90},ytick={0,250,500},
   ymajorgrids=false,

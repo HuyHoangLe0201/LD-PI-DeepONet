@@ -472,10 +472,10 @@ def _make_tail_accuracy_figure_2d(plot_data: np.lib.npyio.NpzFile, metrics: dict
     """Figure C.4 (Fig. 15): Native TikZ/PGFPlots Log-parity and stratified LRE on 2D Duffing."""
     series_specs = [
         ("pred_vanilla_bke", "vanilla_bke", "Vanilla BKE"),
-        ("pred_deepokan_hjb", "deepokan_hjb", "Cheby-DeepOKAN-HJB (HBC)"),
+        ("pred_deepokan_hjb", "deepokan_hjb", "Cheby-DeepOKAN-HJB (HBC, FP)"),
         ("pred_piratenet_bke", "piratenet_bke", "PirateNet-BKE"),
-        ("pred_piratenet_hjb_hardbc", "piratenet_hjb_hardbc", "PirateNet-HJB (HBC)"),
-        ("pred_score_logpde_hardbc", "score_logpde_hardbc", "Log-PDE (HBC)"),
+        ("pred_piratenet_hjb_hardbc", "piratenet_hjb_hardbc", "PirateNet-HJB (HBC, FP)"),
+        ("pred_score_logpde_hardbc", "score_logpde_hardbc", "Log-PDE (HBC, FP)"),
         ("pred_fipinns_bke", "fipinns_bke", "FI-PINNs"),
         ("pred_donis_bke", "donis_bke", "DONIS"),
         ("pred_mv_deeponet", "mv_deeponet", "MV-DeepONet"),
@@ -574,9 +574,9 @@ def _make_fpft_and_is_figure_2d(plot_data: np.lib.npyio.NpzFile, metrics: dict, 
     se_sus = float(plot_data["conv_se_sus"][0]) * scale_pf
     case1 = metrics["evaluation"]["rare_is_cases"][1]
     sus_rollouts = int(case1["sus_rollouts"])
-    se_ratio = float(case1["se_sus"] / max(case1["se_is"], 1e-15))
-    vrf_e5 = float(case1["vrf"]) / 1e5
-    ess_pct = float(case1["ess_pct"])
+    se_ratio = float(plot_data["b2_se_ratio500"][0]) if "b2_se_ratio500" in plot_data else float(case1["se_sus"] / max(case1["se_is"], 1e-15))
+    vrf_e5 = float(plot_data["b2_vrf500"][0]) / 1e5 if "b2_vrf500" in plot_data else float(case1["vrf"]) / 1e5
+    ess_pct = float(plot_data["b2_ess500"][0]) if "b2_ess500" in plot_data else float(case1["ess_pct"])
     m_raw, e_raw = f"{p_true_raw:.2e}".split("e")
     p_true_sci_tex = rf"${m_raw}\times 10^{{{int(e_raw)}}}$"
 
@@ -594,7 +594,7 @@ def _make_fpft_and_is_figure_2d(plot_data: np.lib.npyio.NpzFile, metrics: dict, 
 \useasboundingbox (0,0) rectangle (16.51cm,6.92cm);
 
 \node[head] at (0.25cm,6.54cm) {(a) 2D Duffing FPFT density};
-\node[head] at (8.55cm,6.54cm) {(b) Certified 2D Girsanov IS convergence};
+\node[head] at (8.55cm,6.54cm) {(b) Symmetric-Verlet 2D Girsanov IS};
 
 \begin{axis}[
   mresult,
@@ -830,7 +830,34 @@ def main() -> None:
 
     with (results_dir / "milestone2_metrics.json").open("r", encoding="utf-8") as f:
         metrics = json.load(f)
-    plot_data = np.load(results_dir / "milestone2_plot_data.npz")
+    plot_data_raw = np.load(results_dir / "milestone2_plot_data.npz")
+    plot_data = {k: plot_data_raw[k] for k in plot_data_raw.files}
+    fp_preds_p = results_dir / "rev_fp_plot_preds.npz"
+    if fp_preds_p.exists():
+        fpp = np.load(fp_preds_p, allow_pickle=False)
+        for src_k, dst_k in [
+            ("b2_score_logpde_hardbc_FP", "pred_score_logpde_hardbc"),
+            ("b2_piratenet_hjb_hardbc_FP", "pred_piratenet_hjb_hardbc"),
+            ("b2_cheby_deepokan_hjb_FP", "pred_deepokan_hjb"),
+        ]:
+            if src_k in fpp and dst_k in plot_data:
+                plot_data[dst_k] = fpp[src_k]
+    m2_ref_p = results_dir / "rev_m2_ref_cache.npz"
+    if m2_ref_p.exists():
+        m2r = np.load(m2_ref_p, allow_pickle=False)
+        if "q_pf_true" in m2r and "pf_true" in plot_data:
+            plot_data["pf_true"] = m2r["q_pf_true"]
+        elif "pf_true" in m2r and "pf_true" in plot_data:
+            plot_data["pf_true"] = m2r["pf_true"]
+    tr_p = results_dir / "rev_conv_traces_b1b2.npz"
+    if tr_p.exists():
+        trd = np.load(tr_p, allow_pickle=False)
+        plot_data["conv_running_mean"] = trd["b2_rm"]
+        plot_data["conv_running_se"] = trd["b2_rse"]
+        plot_data["conv_pf_pde"] = np.array([1.15119e-5])
+        plot_data["b2_vrf500"] = trd["b2_vrf500"]
+        plot_data["b2_ess500"] = trd["b2_ess500"]
+        plot_data["b2_se_ratio500"] = trd["b2_se_ratio500"]
     colloc_path = results_dir / "collocation_samples_m2.npz"
     colloc_data = np.load(colloc_path) if colloc_path.exists() else None
 

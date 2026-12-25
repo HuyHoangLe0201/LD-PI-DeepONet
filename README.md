@@ -24,10 +24,10 @@ Official reusable PyTorch library (`ld_pi_deeponet`) and reproducibility package
 
 Core features implemented in both the reusable library (`ld_pi_deeponet/`) and benchmark drivers (`src/`, `experiments/`):
 
-- **Hard-Boundary Multi-Head Boltzmann LSE Operator:** Shared-core $M=4$ log-sum-exp parameterization with smooth boundary distance factorization $\psi_{\partial D}(x)$ guaranteeing $\hat{V}_\Phi|_{\partial D} \equiv 0$, $0 < \hat{P}_f \le 1$, and exact Boltzmann HJB residual linearity across switching caustics (Proposition 1).
-- **Exact & Split Rademacher--$\Sigma$ STDE Trace Sweeps:** Hybrid dispatcher using exact directional jets in low dimensions and disjoint half-split, detached-weight Rademacher--$\Sigma$ stochastic Taylor derivative estimation in high dimensions with state-dependent $\Sigma(x)$ support.
-- **Two-Phase Active Doob--Girsanov Tube Training:** Global warm-up with short-time inverse-Gaussian asymptotics followed by multi-horizon controlled trajectory-tube refinement (Algorithm 1).
-- **Dual-Mode Inference:** Mode A sub-millisecond batched rare-tail screening and continuous FPFT differentiation, paired with Mode B unbiased Doob--Girsanov importance sampling with optional Gobet--Menozzi boundary continuity correction.
+- **Three-Term Truncated Pathwise Identity & Exit-Face Mixture (`LD-PI-DeepONet-CR`):** Decomposes surrogate log-error into boundary discrepancy, short-time truncation mismatch, and integrated viscous HJB residual with two-sided KL bounds (Theorem 1), paired with a hard-boundary partition-of-unity exit-face mixture that cancels cross-sheet variance at finite noise and outputs physical face-exit probabilities without rollouts (Proposition 1).
+- **Exact & Split Rademacher--$\Sigma$ STDE Trace Sweeps:** Hybrid dispatcher using exact directional jets when $d \le K$ and disjoint half-split, detached-weight Rademacher--$\Sigma$ stochastic Taylor derivative estimation in high dimensions with constant sweep count and state-dependent $\Sigma(x)$ support.
+- **Two-Phase Active Doob--Girsanov Tube Training:** Global warm-up with short-time inverse-Gaussian asymptotics followed by multi-horizon controlled trajectory-tube refinement using live-policy rollouts (Algorithm 1).
+- **Dual-Mode Inference:** Mode A sub-millisecond batched rare-tail screening and continuous FPFT differentiation, combined with Mode B discrete-chain unbiased Doob--Girsanov importance sampling using executed clipped controls, Gobet--Menozzi boundary shifts on planar/slab exits, and symmetric Verlet splitting on hypoelliptic B2.
 
 ---
 
@@ -125,7 +125,7 @@ python examples/quickstart_custom_sde.py --epochs 20 --n-paths 200
 
 ---
 
-## Part 2 — Paper Reproducibility (Benchmarks B1--B4)
+## Part 2 — Paper Reproducibility (Benchmarks B1--B5)
 
 ### Repository Structure
 
@@ -134,10 +134,10 @@ python examples/quickstart_custom_sde.py --epochs 20 --n-paths 200
 ├── ld_pi_deeponet/          # Reusable general-purpose Python library
 ├── examples/                # Self-contained custom SDE quickstart
 ├── configs/                 # YAML configurations for Benchmarks B1-B4 (GPU & CPU profiles)
-├── src/                     # Core benchmark models, losses, PDE/SuS/AMS solvers, and 15 baselines
-├── experiments/             # Training, evaluation, diagnostic audit, and plotting scripts
+├── src/                     # Core benchmark models, losses, PDE/SuS/AMS solvers, B5 physics, and 15 baselines
+├── experiments/             # Training, evaluation, major-revision audit (`run_rev_*.py`), and plotting scripts
 ├── scripts/                 # Multi-seed aggregation and verification utilities
-├── tests/                   # Mathematical invariant and library API tests
+├── tests/                   # Mathematical invariant (`test_revision_invariants.py`) and library API tests
 └── .github/workflows/ci.yml # Automated CI across Python 3.10 and 3.12
 ```
 
@@ -145,16 +145,16 @@ python examples/quickstart_custom_sde.py --epochs 20 --n-paths 200
 
 | Paper Item | Description | Exact Command |
 | :--- | :--- | :--- |
-| **Table 2, Fig. C.1--C.3** | Benchmark B1 (1D Double-Well Kramers Escape), Crank--Nicolson PDE reference, Mode B IS | `python experiments/run_milestone1.py --config configs/default.yaml` |
-| **Table 2, Fig. 6, C.4--C.5** | Benchmark B2 (2D Hypoelliptic Duffing--Van der Pol), Polar CN PDE reference, Mode B IS | `python experiments/run_milestone2.py --config configs/duffing_2d.yaml` |
-| **Table 3, Fig. 7--8, 10** | Benchmark B3 (2D Coupled Paris--Erdogan & Bouc--Wen RUL), Scharfetter--Gummel BDF2, Mode B IS | `python experiments/run_milestone3.py --config configs/rul_2d.yaml` |
-| **Table 3--4, 6, Fig. 9, 11, C.6** | Benchmark B4 (Coupled Multi-Saddle Ring, $d \in \{4,8,10,20,50\}$), ablations, split-STDE scaling | `python experiments/run_milestone4.py --config configs/coupled_nd.yaml --stage all` |
-| **Tables 2--3, 6(a), Fig. 2** | Three-seed (`42, 142, 242`) deterministic runs, cross-seed statistics, and Wilcoxon tests | `python scripts/run_multiseed_v3.py --seeds 42 142 242` |
-| **Table 5, C.1(a)--(b), C.1(d)** | Gobet/Brownian-bridge audits, B4 off-axis generalization, and three-seed Fair-Parity Hard-BC deltas | `python experiments/run_revision_audits.py --task all` |
-| **Table 4--5, C.1(c), C.2(c)** | Tight 8D IS references, VarGrad-SOC baselines, and pinned 4-thread CPU timing / break-even | `python experiments/run_r5_planb_audits.py all` |
+| **Table 2, Fig. C.1--C.3** | Benchmark B1 (1D Double-Well Kramers Escape), Crank--Nicolson PDE reference, Gobet-shifted Mode B IS | `python experiments/run_milestone1.py --config configs/default.yaml` |
+| **Table 2--3, Fig. 6--8, C.4** | Benchmark B2 (refined Polar CN `160x224x800`, symmetric Verlet IS) and B3 (2D Crack-Load RUL, 2nd-order ADI-central `480x361x800`) | `python experiments/run_rev_b2_b3.py` |
+| **Table 3--4, C.1b--c, Fig. C.6** | Benchmark B4 (Two-Sided Slab Ring, $d \in \{4,8,10,20,50\}$), tight neutral 1-D-guided IS, Reduced 1-D/2-D PDEs, off-axis, eCDF FPFT | `python experiments/run_rev_b4_diag.py --part b4` |
+| **FPFT & Pathwise Diagnostics** | Raw negative derivative frequency, clamping excess, pre-$t_{\min}$ mass, STDE memory scaling, and pathwise canaries | `python experiments/run_rev_b4_diag.py --part diag` |
+| **Table 5, Fig. 9** | `LD-PI-DeepONet-CR` on original/bistable B4 ($\beta_{\mathrm{nl}}=1.65, 2.65$) and heterogeneous non-reducible B5 ($d=8, 20$) | `python experiments/run_rev_multichannel.py --epochs 1000` |
+| **Table 6, 7(b)--(d), B.2c, d=50 3s** | Three-term pathwise budget, Matched-Uniform, STDE $K=2/8$ ablations, 3-repeat Mode B timings, and 3-seed $d=50$ audit | `python experiments/run_rev_extra_audits.py --part pathwise` (or `stde`, `timing`, `d50`) |
+| **Tables 2--3, 7(a), Fig. 2** | Three-seed (`42, 142, 242`) deterministic runs, cross-seed statistics, and Wilcoxon tests | `python scripts/run_multiseed_v3.py --seeds 42 142 242` |
 | **Figures 1--5** | Architecture schematic, empirical overview, and positioning / mechanism diagrams | `python experiments/plot_fig1_overview.py` and `python experiments/plot_paper_schematics.py` |
-| **Figures 6--11, C.1--C.6** | Benchmark plots (run after generating corresponding milestone metrics) | `python experiments/plot_milestone1.py` ... `plot_milestone4.py` |
-| **Consistency Check** | Automated dominance and baseline completeness audit across B1--B4 | `python scripts/verify_dominance.py` |
+| **Figures 6--11, C.1--C.6** | Benchmark plots (run after generating corresponding milestone & revision JSONs) | `python experiments/plot_milestone1.py` ... `plot_milestone4.py` |
+| **Invariant Unit Tests** | 54 checks including 3-term identity, CR residual identity, B2 Verlet, and B5 heterogeneity | `python -m pytest -q` |
 
 Pass `--eval-only` to `run_milestone*.py` to evaluate existing checkpoints without retraining, or swap in `configs/cpu_m1.yaml` through `configs/cpu_m4.yaml` for CPU reproduction runs.
 

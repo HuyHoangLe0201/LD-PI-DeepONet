@@ -458,13 +458,15 @@ def girsanov_is_2d(
     nt_grid: int = 56,
     grad_polar_grid: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None = None,
     continuity_correction: bool = True,
+    integrator: str = "verlet",
+    use_live_grad: bool = False,
 ) -> dict[str, float | np.ndarray]:
-    """Certified unbiased 2D Doob-Girsanov Importance Sampling using velocity control dV/dx2.
+    """Certified 2D Doob-Girsanov Importance Sampling using velocity control dV/dx2.
 
-    Exact degenerate tilted SDE (with time-reversal t_rem = max(t_min, T - s)):
-        dX2_tilde = [f2(X_tilde) - dV_dx2(X_tilde, T - s)] ds + sqrt(eps) dW_tilde
-        dX1_tilde = X2_tilde ds
-    Control u_hat = -(1 / sqrt(eps)) * dV_dx2(X_tilde, T - s).
+    Supports symmetric position-velocity-position splitting ("verlet", default; eliminates
+    the O(dt) anti-damping bias of semi-implicit trapezoidal stepping) and legacy
+    "trapezoidal" stepping for ablation comparison. Discrete Girsanov Radon-Nikodym weights
+    are accumulated strictly from the actually executed (clipped) control u_k.
     When continuity_correction=True, applies Gobet (2000) Brownian-bridge intra-step
     exit check along the local normal direction.
     """
@@ -475,21 +477,24 @@ def girsanov_is_2d(
     sqrt_eps_dt = math.sqrt(eps * dt)
     inv_sqrt_eps = 1.0 / math.sqrt(eps)
 
-    if grad_polar_grid is None:
-        if grad_x2_grid_fn is None:
-            raise ValueError("Provide either grad_polar_grid or grad_x2_grid_fn.")
-        rg = np.linspace(0.0, r_max, nr_grid, dtype=np.float64)
-        pg = np.linspace(0.0, 2.0 * np.pi, nphi_grid, endpoint=False, dtype=np.float64)
-        tg = np.linspace(t_min, t_horizon, nt_grid, dtype=np.float64)
-        rrr, ppp, ttt = np.meshgrid(rg, pg, tg, indexing="ij")
-        dv_dx2_grid = grad_x2_grid_fn(rrr * np.cos(ppp), rrr * np.sin(ppp), ttt)
-    else:
-        rg, pg, tg, dv_dx2_grid = grad_polar_grid
-        nr_grid, nphi_grid, nt_grid = len(rg), len(pg), len(tg)
+    if not use_live_grad:
+        if grad_polar_grid is None:
+            if grad_x2_grid_fn is None:
+                raise ValueError("Provide either grad_polar_grid or grad_x2_grid_fn.")
+            rg = np.linspace(0.0, r_max, nr_grid, dtype=np.float64)
+            pg = np.linspace(0.0, 2.0 * np.pi, nphi_grid, endpoint=False, dtype=np.float64)
+            tg = np.linspace(t_min, t_horizon, nt_grid, dtype=np.float64)
+            rrr, ppp, ttt = np.meshgrid(rg, pg, tg, indexing="ij")
+            dv_dx2_grid = grad_x2_grid_fn(rrr * np.cos(ppp), rrr * np.sin(ppp), ttt)
+        else:
+            rg, pg, tg, dv_dx2_grid = grad_polar_grid
+            nr_grid, nphi_grid, nt_grid = len(rg), len(pg), len(tg)
 
-    dr_g = float(rg[1] - rg[0])
-    dphi_g = float(2.0 * np.pi / nphi_grid)
-    dt_g = float(tg[1] - tg[0])
+        dr_g = float(rg[1] - rg[0])
+        dphi_g = float(2.0 * np.pi / nphi_grid)
+        dt_g = float(tg[1] - tg[0])
+    elif grad_x2_grid_fn is None:
+        raise ValueError("use_live_grad=True requires grad_x2_grid_fn(x1, x2, t).")
 
     x1 = np.full(n_samples, x0[0], dtype=np.float64)
     x2 = np.full(n_samples, x0[1], dtype=np.float64)
@@ -503,40 +508,59 @@ def girsanov_is_2d(
         idx = np.flatnonzero(alive)
         x1k, x2k = x1[idx], x2[idx]
         t_rem = max(t_min, t_horizon - k * dt)
-
         rk = np.hypot(x1k, x2k)
-        pk = np.mod(np.arctan2(x2k, x1k), 2.0 * np.pi)
 
-        fr = np.clip((rk - rg[0]) / dr_g, 0.0, nr_grid - 1.000001)
-        ir = fr.astype(np.int64)
-        wr = fr - ir
+        if use_live_grad:
+            tk_arr = np.full_like(x1k, t_rem)
+            dv_raw = np.asarray(grad_x2_grid_fn(x1k, x2k, tk_arr), dtype=np.float64).ravel()
+            dv_dx2 = np.clip(dv_raw, -15.0, 15.0)
+        else:
+            pk = np.mod(np.arctan2(x2k, x1k), 2.0 * np.pi)
 
-        fp = pk / dphi_g
-        ip0 = fp.astype(np.int64) % nphi_grid
-        ip1 = (ip0 + 1) % nphi_grid
-        wp = fp - fp.astype(np.int64)
+            fr = np.clip((rk - rg[0]) / dr_g, 0.0, nr_grid - 1.000001)
+            ir = fr.astype(np.int64)
+            wr = fr - ir
 
-        ft = np.clip((t_rem - tg[0]) / dt_g, 0.0, nt_grid - 1.000001)
-        it = int(ft)
-        wt = ft - it
+            fp = pk / dphi_g
+            ip0 = fp.astype(np.int64) % nphi_grid
+            ip1 = (ip0 + 1) % nphi_grid
+            wp = fp - fp.astype(np.int64)
 
-        def _interp_t(ti: int) -> np.ndarray:
-            v00 = dv_dx2_grid[ir, ip0, ti]
-            v01 = dv_dx2_grid[ir, ip1, ti]
-            v10 = dv_dx2_grid[ir + 1, ip0, ti]
-            v11 = dv_dx2_grid[ir + 1, ip1, ti]
-            v0 = (1.0 - wp) * v00 + wp * v01
-            v1 = (1.0 - wp) * v10 + wp * v11
-            return (1.0 - wr) * v0 + wr * v1
+            ft = np.clip((t_rem - tg[0]) / dt_g, 0.0, nt_grid - 1.000001)
+            it = int(ft)
+            wt = ft - it
 
-        dv_dx2 = np.clip((1.0 - wt) * _interp_t(it) + wt * _interp_t(it + 1), -15.0, 15.0)
+            def _interp_t(ti: int) -> np.ndarray:
+                v00 = dv_dx2_grid[ir, ip0, ti]
+                v01 = dv_dx2_grid[ir, ip1, ti]
+                v10 = dv_dx2_grid[ir + 1, ip0, ti]
+                v11 = dv_dx2_grid[ir + 1, ip1, ti]
+                v0 = (1.0 - wp) * v00 + wp * v01
+                v1 = (1.0 - wp) * v10 + wp * v11
+                return (1.0 - wr) * v0 + wr * v1
+
+            dv_dx2 = np.clip((1.0 - wt) * _interp_t(it) + wt * _interp_t(it + 1), -15.0, 15.0)
+
         u_k = -inv_sqrt_eps * dv_dx2
         eta = rng.standard_normal(len(idx))
 
         log_w[idx] += -u_k * sqrt_dt * eta - 0.5 * (u_k * u_k) * dt
-        f2 = -x1k - beta * (x1k**3) - 2.0 * zeta * (1.0 + mu * (x1k * x1k)) * x2k
-        x2_next = x2k + (f2 - dv_dx2) * dt + sqrt_eps_dt * eta
-        x1_next = x1k + 0.5 * (x2k + x2_next) * dt
+        if integrator == "verlet":
+            x1_star = x1k + 0.5 * dt * x2k
+            a_damp = 2.0 * zeta * (1.0 + mu * (x1_star * x1_star)) * dt
+            x2_next = (
+                (1.0 - 0.5 * a_damp) * x2k
+                - (x1_star + beta * (x1_star * x1_star * x1_star)) * dt
+                - dv_dx2 * dt
+                + sqrt_eps_dt * eta
+            ) / (1.0 + 0.5 * a_damp)
+            x1_next = x1_star + 0.5 * dt * x2_next
+        elif integrator == "trapezoidal":
+            f2 = -x1k - beta * (x1k**3) - 2.0 * zeta * (1.0 + mu * (x1k * x1k)) * x2k
+            x2_next = x2k + (f2 - dv_dx2) * dt + sqrt_eps_dt * eta
+            x1_next = x1k + 0.5 * (x2k + x2_next) * dt
+        else:
+            raise ValueError(f"Unknown integrator: {integrator}")
 
         x1[idx] = x1_next
         x2[idx] = x2_next
