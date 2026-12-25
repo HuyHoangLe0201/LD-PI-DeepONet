@@ -15,7 +15,11 @@ from ld_pi_deeponet.problem import (
 )
 from ld_pi_deeponet.trainer import TrainingConfig, TrainingResult, TwoPhaseTubeTrainer
 from src.channel_resolved import ChannelResolvedB5Operator, ChannelResolvedSlabOperator
-from src.pathwise_bounds import adaptive_self_certify_decision, compute_pathwise_summary
+from src.pathwise_bounds import (
+    adaptive_self_certify_decision,
+    compute_mode_b_second_moment_summary,
+    compute_pathwise_summary,
+)
 
 __version__ = "1.1.0"
 
@@ -34,6 +38,7 @@ __all__ = [
     "benchmarks",
     "certify_importance_sampling",
     "compute_general_hjb_loss",
+    "compute_mode_b_second_moment_summary",
     "compute_pathwise_summary",
     "inverse_gaussian_ic",
     "make_coupled_ring_problem",

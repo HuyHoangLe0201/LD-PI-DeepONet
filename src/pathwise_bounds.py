@@ -36,6 +36,8 @@ def compute_pathwise_summary(
     z = np.asarray(z_vals, dtype=np.float64)
     d_end = np.asarray(d_end_vals, dtype=np.float64)
     r_int = np.asarray(int_res_vals, dtype=np.float64)
+    if eps <= 0.0:
+        raise ValueError("eps must be strictly positive.")
     hit = np.asarray(hit_mask, dtype=bool)
     n = len(z)
 
@@ -313,3 +315,76 @@ def adaptive_self_certify_decision(
     if require_unshifted:
         return max(abs(bound_lb), abs(bound_ub)) <= tau_nats
     return (bound_ub - bound_lb) <= tau_nats
+
+
+def compute_mode_b_second_moment_summary(
+    hit_mask: np.ndarray,
+    e_hit_vals: np.ndarray,
+    v_hat_x0: float,
+    eps: float,
+) -> dict[str, float]:
+    """Compute Theorem 2 Mode B relative second-moment factorization and bounds.
+
+    On hitting paths {tau_D <= T}, the stopped payoff is
+    ``Y_hat = exp(-v_hat_x0 / eps) * exp(E_hit)``, so ``exp(-v_hat_x0 / eps)``
+    cancels identically in the relative second moment ``E[Y^2] / E[Y]^2``.
+    """
+    if eps <= 0.0:
+        raise ValueError("eps must be strictly positive.")
+    hit = np.asarray(hit_mask, dtype=bool)
+    e_all = np.asarray(e_hit_vals, dtype=np.float64)
+    n = len(hit)
+    if n == 0 or len(e_all) != n:
+        raise ValueError("hit_mask and e_hit_vals must be non-empty and have matching lengths.")
+    p_hit = float(np.mean(hit))
+    if p_hit <= 0.0:
+        return {
+            "p_hit": 0.0,
+            "m2_direct": float("inf"),
+            "m2_factorized": float("inf"),
+            "cond_dispersion": float("inf"),
+            "floor_inv_phit": float("inf"),
+            "ess_frac": 0.0,
+            "ess_ceiling": 0.0,
+            "ub_jensen_centered": float("inf"),
+            "ub_kantorovich": float("inf"),
+        }
+
+    e_hit = e_all[hit]
+    n_hit = len(e_hit)
+    log_p0 = -float(v_hat_x0) / float(eps)
+
+    # Direct full-sample relative second moment in log space: E[Y^2] / E[Y]^2
+    log_y_hit = log_p0 + e_hit
+    log_ey = float(logsumexp(log_y_hit) - math.log(n))
+    log_ey2 = float(logsumexp(2.0 * log_y_hit) - math.log(n))
+    m2_direct = float(math.exp(min(log_ey2 - 2.0 * log_ey, 700.0)))
+
+    # Exact conditional factorization: (1 / p_hit) * E[exp(2E)|hit] / (E[exp(E)|hit])^2
+    log_m1 = float(logsumexp(e_hit) - math.log(n_hit))
+    log_m2 = float(logsumexp(2.0 * e_hit) - math.log(n_hit))
+    cond_disp = float(math.exp(min(log_m2 - 2.0 * log_m1, 700.0)))
+    m2_factorized = cond_disp / p_hit
+
+    floor_inv_phit = 1.0 / p_hit
+    e_mean = float(np.mean(e_hit))
+    e_centered = e_hit - e_mean
+    log_ub_j = float(logsumexp(2.0 * e_centered) - math.log(n_hit))
+    ub_jensen_centered = float(math.exp(min(log_ub_j, 700.0))) / p_hit
+
+    osc = float(np.max(e_hit) - np.min(e_hit))
+    half_osc = 0.5 * osc
+    log_cosh = half_osc + math.log1p(math.exp(-2.0 * half_osc)) - math.log(2.0)
+    ub_kantorovich = float(math.exp(min(2.0 * log_cosh - math.log(p_hit), 700.0)))
+
+    return {
+        "p_hit": p_hit,
+        "m2_direct": m2_direct,
+        "m2_factorized": m2_factorized,
+        "cond_dispersion": cond_disp,
+        "floor_inv_phit": floor_inv_phit,
+        "ess_frac": 1.0 / max(m2_direct, 1e-300),
+        "ess_ceiling": p_hit,
+        "ub_jensen_centered": ub_jensen_centered,
+        "ub_kantorovich": ub_kantorovich,
+    }

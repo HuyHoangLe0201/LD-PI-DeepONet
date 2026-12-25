@@ -278,3 +278,165 @@ def test_b5_corner_partition_of_unity() -> None:
     assert abs(float((jet["chi1"] + jet["chi2"]).item()) - 1.0) < 1e-7
     assert abs(float(jet["gamma1"].item()) - 0.5) < 1e-7
 
+
+def test_theorem2_mode_b_second_moment_factorization_and_shift_invariance() -> None:
+    """Verify Theorem 2 exact factorization, shift invariance, V=0 collapse, and discrete clipping."""
+    from src.pathwise_bounds import compute_mode_b_second_moment_summary
+
+    rng = np.random.default_rng(2026)
+    n = 2000
+    hit = rng.random(n) < 0.37
+    eps = 0.08
+    e_hit = np.zeros(n, dtype=np.float64)
+    e_hit[hit] = rng.normal(loc=0.15, scale=0.45, size=int(hit.sum()))
+    v0 = 0.72
+
+    s = compute_mode_b_second_moment_summary(hit, e_hit, v0, eps)
+    assert abs(s["m2_direct"] - s["m2_factorized"]) < 1e-12
+    assert s["m2_direct"] >= s["floor_inv_phit"] - 1e-12
+    assert s["ess_frac"] <= s["ess_ceiling"] + 1e-12
+    assert s["m2_direct"] <= s["ub_jensen_centered"] + 1e-12
+    assert s["m2_direct"] <= s["ub_kantorovich"] + 1e-12
+
+    # Constant shift invariance V_hat -> V_hat + c even under nonzero residual
+    c = 0.31
+    s_shift = compute_mode_b_second_moment_summary(hit, e_hit + c / eps, v0 + c, eps)
+    assert abs(s_shift["m2_direct"] - s["m2_direct"]) < 1e-12
+    assert abs(s_shift["cond_dispersion"] - s["cond_dispersion"]) < 1e-12
+
+    # Zero-potential collapse (E_hit == 0 -> M2 == 1 / p_hit)
+    s_zero = compute_mode_b_second_moment_summary(hit, np.zeros(n), 0.0, eps)
+    assert abs(s_zero["m2_direct"] - 1.0 / s_zero["p_hit"]) < 1e-12
+    assert abs(s_zero["ess_frac"] - s_zero["p_hit"]) < 1e-12
+
+    # Discrete 1-D clamped-time + clipping Doleans-Dade identity
+    u_bar = rng.normal(0.0, 2.5, size=(120, 40))
+    u_clip = 1.5
+    u_exec = np.clip(u_bar, -u_clip, u_clip)
+    dt = 0.01
+    dw_tilde = rng.normal(0.0, math.sqrt(dt), size=u_bar.shape)
+    log_rn_exec = np.sum(-u_exec * dw_tilde - 0.5 * u_exec * u_exec * dt, axis=1)
+    log_rn_raw = np.sum(
+        -u_bar * (dw_tilde + (u_exec - u_bar) * dt) - 0.5 * u_bar * u_bar * dt,
+        axis=1,
+    )
+    delta_clip = np.sum(
+        (u_bar - u_exec) * dw_tilde - 0.5 * (u_bar - u_exec) ** 2 * dt,
+        axis=1,
+    )
+    assert float(np.max(np.abs((log_rn_exec - log_rn_raw) - delta_clip))) < 1e-12
+
+
+def test_proposition1_global_impossibility_and_triple_singularity_cancellation() -> None:
+    """Verify global LSE boundary constancy vs. CR Kronecker separation and nonsingular gradient."""
+    from src.channel_resolved import ChannelResolvedB5Operator
+    from src.physics_b5_multichannel import B5MultiChannelDomain
+
+    torch.manual_seed(17)
+    dom = B5MultiChannelDomain(d=4)
+    op = ChannelResolvedB5Operator(dom).double().eval()
+    b_th = 1.15
+    xi = torch.tensor([[0.30, 0.02, 0.06, b_th]], dtype=torch.float64)
+
+    # 1. Global hard-BC LSE responsibilities equal pi_m identically on every face
+    pi = torch.softmax(torch.tensor([0.2, -0.5, 0.7, -0.1], dtype=torch.float64), dim=0)
+    eps = 0.06  # must match xi[:, 2:3] above
+    for face_label in ("face1", "face2"):
+        v_sheets = torch.zeros(4, dtype=torch.float64)
+        gamma_global = torch.softmax(torch.log(pi) - v_sheets / eps, dim=0)
+        assert float((gamma_global - pi).abs().max()) < 1e-14, face_label
+
+    # 2. CR satisfies exact Kronecker separation gamma_k|_{dD_j^o} = delta_kj
+    x_f1 = torch.tensor([[b_th / math.sqrt(2.0), b_th / math.sqrt(2.0), 0.1, -0.1]], dtype=torch.float64)
+    x_f2 = torch.tensor([[0.1, -0.1, b_th / math.sqrt(2.0), b_th / math.sqrt(2.0)]], dtype=torch.float64)
+    t_val = torch.tensor([[1.1]], dtype=torch.float64)
+    _, _, _, g1_f1 = op.forward_faces(xi, x_f1, t_val)
+    _, _, _, g1_f2 = op.forward_faces(xi, x_f2, t_val)
+    assert abs(float(g1_f1.item()) - 1.0) < 1e-12
+    assert abs(float(g1_f2.item()) - 0.0) < 1e-12
+
+    # 3. Triple chi_k^{-1} cancellation in composite gradient matches autograd to float64 precision
+    pts = torch.tensor(
+        [
+            [0.20, -0.10, 0.15, 0.05],
+            [0.72, 0.72, 0.05, -0.05],   # very close to Face 1 (chi_2 -> 0+)
+            [b_th / math.sqrt(2.0) - 1e-5, b_th / math.sqrt(2.0) - 1e-5, -0.2, 0.1],
+        ],
+        dtype=torch.float64,
+        requires_grad=True,
+    )
+    xi_b = xi.expand(pts.shape[0], -1)
+    t_b = t_val.expand(pts.shape[0], -1)
+    v_hat, w1, w2, _ = op.forward_faces(xi_b, pts, t_b)
+    inv_sqh = 1.0 / math.sqrt(2.0)
+    s1 = pts[:, :2].sum(dim=-1, keepdim=True) * inv_sqh
+    s2 = pts[:, 2:].sum(dim=-1, keepdim=True) * inv_sqh
+    d1 = xi_b[:, 3:4] - s1
+    d2 = xi_b[:, 3:4] - s2
+    chi1 = d2 / (d1 + d2)
+    chi2 = d1 / (d1 + d2)
+    e1 = torch.exp(-w1 / eps)
+    e2 = torch.exp(-w2 / eps)
+    p_tot = chi1 * e1 + chi2 * e2
+    gam1 = (chi1 * e1) / p_tot
+    gam2 = (chi2 * e2) / p_tot
+
+    gv_auto = torch.autograd.grad(v_hat.sum(), pts, retain_graph=True)[0]
+    gw1 = torch.autograd.grad(w1.sum(), pts, retain_graph=True)[0]
+    gw2 = torch.autograd.grad(w2.sum(), pts, retain_graph=True)[0]
+    gc1 = torch.autograd.grad(chi1.sum(), pts, retain_graph=True)[0]
+    gc2 = torch.autograd.grad(chi2.sum(), pts, retain_graph=False)[0]
+    gv_nonsing = gam1 * gw1 + gam2 * gw2 - (eps / p_tot) * (e1 * gc1 + e2 * gc2)
+    assert float((gv_nonsing - gv_auto).detach().abs().max()) < 1e-12
+
+
+def test_proposition2_split_stde_unbiasedness_and_offdiag_variance_law() -> None:
+    """Exact enumeration over all 2^q Rademacher probes verifies Proposition 2 identically."""
+    import itertools
+
+    q = 4
+    eps = 0.13
+    r_drift = 0.37
+    # Symmetric matrix M = Sigma^T H_eff Sigma with nontrivial diagonal and off-diagonal parts
+    mat = np.array(
+        [
+            [1.40, 0.35, -0.22, 0.18],
+            [0.35, -0.60, 0.41, -0.15],
+            [-0.22, 0.41, 0.95, 0.27],
+            [0.18, -0.15, 0.27, 0.50],
+        ],
+        dtype=np.float64,
+    )
+    r_exact = r_drift - 0.5 * eps * float(np.trace(mat))
+    offdiag = mat - np.diag(np.diag(mat))
+    sigma_tr2 = 0.5 * eps * eps * float(np.sum(offdiag * offdiag))
+
+    # All 2^4 = 16 single-probe Rademacher residual values
+    etas = np.array(list(itertools.product([-1.0, 1.0], repeat=q)), dtype=np.float64)
+    quads = np.einsum("ij,jk,ik->i", etas, mat, etas)
+    r1 = r_drift - 0.5 * eps * quads
+
+    assert abs(float(np.mean(r1)) - r_exact) < 1e-13
+    assert abs(float(np.var(r1)) - sigma_tr2) < 1e-13
+
+    # Exact population law for K = 4 (two independent 2-probe halves A and B)
+    # Build exact empirical distribution over all 16^2 = 256 possible 2-probe averages
+    half_vals = (r1[:, None] + r1[None, :]).ravel() * 0.5
+    e_half = float(np.mean(half_vals))
+    var_half = float(np.var(half_vals))
+    # Independent product R_{K/2}^{(A)} * R_{K/2}^{(B)} has exact moments from independence
+    k_total = 4
+    e_split_prod = e_half * e_half
+    e_split_prod_sq = float(np.mean(half_vals * half_vals)) ** 2
+    var_split_prod = e_split_prod_sq - e_split_prod * e_split_prod
+    var_theory = (4.0 / k_total) * r_exact * r_exact * sigma_tr2 + (4.0 / (k_total * k_total)) * sigma_tr2 * sigma_tr2
+
+    assert abs(e_split_prod - r_exact * r_exact) < 1e-12
+    assert abs(var_half - (2.0 / k_total) * sigma_tr2) < 1e-12
+    assert abs(var_split_prod - var_theory) < 1e-12
+
+    # Unsplit K = 2 bias == sigma_tr^2 / K
+    unsplit_bias = float(np.mean(half_vals * half_vals)) - r_exact * r_exact
+    assert abs(unsplit_bias - sigma_tr2 / 2.0) < 1e-12
+
+
