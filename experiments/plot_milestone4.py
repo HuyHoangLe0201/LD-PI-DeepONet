@@ -790,8 +790,8 @@ def _make_stde_scaling_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, ou
     y_sus_200 = 200.0 * t_sus
 
     nq_main = np.array([0.0, 20.0, 45.0, 90.0, 135.0, 180.0, 220.0])
-    nq_soc = np.array([0.0, 56.0])
-    nq_ams = np.array([0.0, 210.0])
+    nq_soc = np.array([0.0, 72.0])
+    nq_ams = np.array([0.0, 225.0])
     nq_wedge = np.array([n_star_sus, 220.0, 220.0, n_star_sus])
     y_wedge = np.array([
         n_star_sus * t_sus,
@@ -806,72 +806,103 @@ def _make_stde_scaling_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, ou
 \definecolor{msea}{HTML}{4A7A96}
 \begin{document}
 \begin{tikzpicture}
-\useasboundingbox (0,0) rectangle (16.51cm,7.00cm);
+\useasboundingbox (0,0) rectangle (16.51cm,8.30cm);
 
-\node[head] at (0.25cm,6.62cm) {(a) Constant-sweep STDE step timing};
-\node[head] at (8.55cm,6.62cm) {(b) Amortized query break-even ($d=8$)};
+\node[head] at (0.25cm,7.98cm) {(a) Constant-sweep STDE step timing};
+\node[head] at (8.55cm,7.98cm) {(b) Amortized query break-even ($d=8$)};
+
+% Overhead frameless 2-row legend strip: Panel (a)
+\draw[morange,dashed,line width=1.05pt] (0.42cm,7.46cm) -- (0.80cm,7.46cm);
+\draw plot[mark=square*,mark size=1.75pt,mark options={solid,draw=morange,fill=white,line width=0.55pt}] coordinates {(0.61cm,7.46cm)};
+\node[anchor=west,font=\fontsize{6.0}{7.0}\selectfont,inner sep=0pt] at (0.86cm,7.46cm) {Autograd Exact $O(d)$};
+
+\draw[mamber,dashdotted,line width=1.00pt] (3.95cm,7.46cm) -- (4.33cm,7.46cm);
+\draw plot[mark=diamond*,mark size=1.85pt,mark options={solid,draw=mamber,fill=white,line width=0.55pt}] coordinates {(4.14cm,7.46cm)};
+\node[anchor=west,font=\fontsize{6.0}{7.0}\selectfont,inner sep=0pt] at (4.39cm,7.46cm) {Analytical Exact ($K=d$)};
+
+\draw[mteal,solid,line width=1.55pt] (0.42cm,7.06cm) -- (0.80cm,7.06cm);
+\draw plot[mark=pentagon*,mark size=2.05pt,mark options={solid,draw=mteal,fill=white,line width=0.55pt}] coordinates {(0.61cm,7.06cm)};
+\node[anchor=west,font=\fontsize{6.0}{7.0}\selectfont,inner sep=0pt] at (0.86cm,7.06cm) {STDE ($K=8$, Default)};
+
+\draw[msea,densely dotted,line width=1.05pt] (3.65cm,7.06cm) -- (4.03cm,7.06cm);
+\draw plot[mark=triangle*,mark size=1.85pt,mark options={solid,draw=msea,fill=white,line width=0.55pt}] coordinates {(3.84cm,7.06cm)};
+\node[anchor=west,font=\fontsize{6.0}{7.0}\selectfont,inner sep=0pt] at (4.09cm,7.06cm) {STDE ($K=4$)};
+
+\draw[mblue,dashdotdotted,line width=0.95pt] (5.75cm,7.06cm) -- (6.13cm,7.06cm);
+\draw plot[mark=o,mark size=1.75pt,mark options={solid,draw=mblue,fill=white,line width=0.55pt}] coordinates {(5.94cm,7.06cm)};
+\node[anchor=west,font=\fontsize{6.0}{7.0}\selectfont,inner sep=0pt] at (6.19cm,7.06cm) {STDE ($K=1$)};
+
+% Overhead frameless 2-row legend strip: Panel (b)
+\draw[mrose,dotted,line width=1.05pt] (8.62cm,7.46cm) -- (9.00cm,7.46cm);
+\node[anchor=west,font=\fontsize{6.0}{7.0}\selectfont,inner sep=0pt] at (9.06cm,7.46cm) {VarGrad-SOC (@T_SOC@s/q)};
+
+\draw[mamber,dashdotted,line width=1.05pt] (11.62cm,7.46cm) -- (12.00cm,7.46cm);
+\node[anchor=west,font=\fontsize{6.0}{7.0}\selectfont,inner sep=0pt] at (12.06cm,7.46cm) {AMS (@T_AMS@s/q)};
+
+\draw[morange,dashed,line width=1.15pt] (13.70cm,7.46cm) -- (14.08cm,7.46cm);
+\node[anchor=west,font=\fontsize{6.0}{7.0}\selectfont,inner sep=0pt] at (14.14cm,7.46cm) {Subset Sim.\ (@T_SUS@s/q)};
+
+\draw[mteal,solid,line width=1.65pt] (8.62cm,7.06cm) -- (9.00cm,7.06cm);
+\node[anchor=west,font=\fontsize{6.0}{7.0}\selectfont,inner sep=0pt] at (9.06cm,7.06cm) {LD-Full Surrogate};
+
+\draw[mblue,densely dashed,line width=1.05pt] (11.62cm,7.06cm) -- (12.00cm,7.06cm);
+\draw plot[mark=diamond*,mark size=1.75pt,mark options={solid,draw=mblue,fill=white,line width=0.55pt}] coordinates {(11.81cm,7.06cm)};
+\node[anchor=west,font=\fontsize{6.0}{7.0}\selectfont,inner sep=0pt] at (12.06cm,7.06cm) {LD+IS (eq-SE, +@T_IS@s/q)};
+
+% Subtle hairline rules under overhead legends
+\draw[black!18,line width=0.35pt] (0.25cm,6.76cm) -- (7.95cm,6.76cm);
+\draw[black!18,line width=0.35pt] (8.55cm,6.76cm) -- (16.25cm,6.76cm);
 
 \begin{axis}[
   mresult,
-  at={(1.44cm,1.16cm)},width=6.48cm,height=4.86cm,
+  at={(1.44cm,1.16cm)},width=6.48cm,height=5.20cm,
   xmode=log,ymode=log,log basis x=10,log basis y=10,
-  xmin=3.2,xmax=64,ymin=28,ymax=1300,
+  xmin=3.2,xmax=66,ymin=28,ymax=1500,
   xtick={4,8,10,20,50},xticklabels={4,8,10,20,50},
   ytick={40,100,400,1000},yticklabels={40,100,400,1000},
   xlabel={State dimension $d$},
   ylabel={Training step time (ms/step)},
   xlabel style={at={(axis description cs:0.5,-0.135)},anchor=north},
   ylabel style={at={(axis description cs:-0.155,0.5)},anchor=south},
-  legend style={
-    at={(0.02,0.98)},anchor=north west,
-    draw=none,fill=none,
-    inner sep=1.2pt,row sep=0.5pt,cells={anchor=west},
-    nodes={font=\fontsize{6.0}{7.0}\selectfont},
-    legend image post style={scale=0.68},
-  },
 ]
 \addplot[morange,dashed,line width=1.05pt,mark=square*,mark size=1.75pt,mark options={solid,fill=white}]
   coordinates {@AUTO_A@};
-\addlegendentry{Autograd Exact $O(d)$}
 
 \addplot[mamber,dashdotted,line width=1.00pt,mark=diamond*,mark size=1.85pt,mark options={solid,fill=white}]
   coordinates {@ANA_A@};
-\addlegendentry{Analytical Exact ($K=d$)}
 
 \addplot[white,solid,line width=2.70pt,forget plot] coordinates {@K8_A@};
 \addplot[mteal,solid,line width=1.55pt,mark=pentagon*,mark size=2.05pt,mark options={solid,fill=white}]
   coordinates {@K8_A@};
-\addlegendentry{STDE ($K=8$, Default)}
 
 \addplot[msea,densely dotted,line width=1.05pt,mark=triangle*,mark size=1.85pt,mark options={solid,fill=white}]
   coordinates {@K4_A@};
-\addlegendentry{STDE ($K=4$)}
 
 \addplot[mblue,dashdotdotted,line width=0.95pt,mark=o,mark size=1.75pt,mark options={solid,fill=white}]
   coordinates {@K1_A@};
-\addlegendentry{STDE ($K=1$)}
 
-% Log-log slope +1 triangle (hollow)
+% Log-log slope +1 triangle placed cleanly above Autograd Exact
 \draw[black,line width=0.65pt,fill=white,fill opacity=0.9]
-  (axis cs:8,155) -- (axis cs:18,155) -- (axis cs:18,348.75) -- cycle;
-\node[anchor=center,font=\fontsize{6.2}{7.2}\selectfont\bfseries] at (axis cs:14.2,196) {$\mathcal{O}(d)$};
+  (axis cs:13,380) -- (axis cs:13,760) -- (axis cs:26,760) -- cycle;
+\node[anchor=center,font=\fontsize{6.2}{7.2}\selectfont\bfseries] at (axis cs:17.2,605) {$\mathcal{O}(d)$};
 
 % Double-arrow speedup bracket at d=50
 \draw[black,line width=0.52pt] (axis cs:44,@Y_BRK_LO_A@) -- (axis cs:55,@Y_BRK_LO_A@);
 \draw[black,line width=0.52pt] (axis cs:44,@Y_BRK_HI_A@) -- (axis cs:55,@Y_BRK_HI_A@);
 \draw[<->,>=Latex,black,line width=0.65pt]
   (axis cs:@D_MAX@,@Y_BRK_LO_A@) -- (axis cs:@D_MAX@,@Y_BRK_HI_A@);
-\coordinate (spa_pt) at (axis cs:33.5,190);
+\coordinate (spa_pt) at (axis cs:46.5,108);
+\coordinate (lre_a_pt) at (axis cs:3.60,1380);
 \end{axis}
 
-\node[draw=none,fill=white,fill opacity=0.88,text opacity=1,
-      align=center,inner sep=1.4pt,font=\fontsize{5.9}{6.9}\selectfont]
+\node[draw=none,fill=white,fill opacity=0.90,text opacity=1,
+      align=right,inner sep=1.4pt,anchor=east,font=\fontsize{5.9}{7.4}\selectfont]
   at (spa_pt) {\textbf{@SP_A@$\times$ faster}\\($d=@D_MAX@$)};
 
-% Frameless summary block in upper-right of panel (a)
-\node[draw=none,fill=white,fill opacity=0.88,text opacity=1,
-      align=left,inner sep=1.4pt,font=\fontsize{5.8}{6.8}\selectfont,anchor=north west]
-  at (4.88cm,5.88cm) {
+% Frameless summary block in empty upper-left pocket of panel (a)
+\node[draw=none,fill=white,fill opacity=0.90,text opacity=1,
+      align=left,inner sep=1.4pt,font=\fontsize{5.8}{7.3}\selectfont,anchor=north west]
+  at (lre_a_pt) {
     \textbf{$d=8$ Tail LRE}\\
     $K=1$: @LRE_K1@ (var.\ bias)\\
     \textbf{$K=8$ (4+4): @LRE_K8@}\\
@@ -880,40 +911,27 @@ def _make_stde_scaling_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, ou
 
 \begin{axis}[
   mresult,
-  at={(9.68cm,1.16cm)},width=6.48cm,height=4.86cm,
-  xmin=0,xmax=225,ymin=0,ymax=1350,
+  at={(9.68cm,1.16cm)},width=6.48cm,height=5.20cm,
+  xmin=0,xmax=228,ymin=0,ymax=1600,
   xtick={0,50,100,150,200},
-  ytick={0,400,800,1200},
-  yticklabels={0,400,800,1200},
+  ytick={0,400,800,1200,1600},
+  yticklabels={0,400,800,1200,1600},
   xlabel={Number of unseen $d=8$ queries $N_{\mathrm{query}}$},
   ylabel={Cumulative wall-clock time (s)},
   xlabel style={at={(axis description cs:0.5,-0.135)},anchor=north},
   ylabel style={at={(axis description cs:-0.155,0.5)},anchor=south},
-  legend style={
-    at={(0.985,0.975)},anchor=north east,
-    draw=none,
-    fill=white,fill opacity=0.88,text opacity=1,
-    inner sep=1.0pt,row sep=-0.8pt,cells={anchor=west},
-    nodes={font=\fontsize{5.6}{6.4}\selectfont},
-    legend image post style={scale=0.55},
-  },
 ]
 \addplot[mrose,dotted,line width=1.05pt] coordinates {@SOC_B@};
-\addlegendentry{VarGrad-SOC (@T_SOC@s/q, $N^*=@NSTAR_SOC@$)}
 
 \addplot[mamber,dashdotted,line width=1.05pt] coordinates {@AMS_B@};
-\addlegendentry{AMS (@T_AMS@s/q)}
 
 \addplot[morange,dashed,line width=1.15pt] coordinates {@SUS_B@};
-\addlegendentry{Subset Sim.\ (@T_SUS@s/q, $N^*=@NSTAR_SUS@$)}
 
 \addplot[white,solid,line width=2.40pt,forget plot] coordinates {@SURR_B@};
 \addplot[mteal,solid,line width=1.65pt] coordinates {@SURR_B@};
-\addlegendentry{LD-Full Surrogate}
 
 \addplot[mblue,densely dashed,line width=1.05pt,mark=diamond*,mark size=1.75pt,mark options={solid,fill=white}]
   coordinates {@IS_B@};
-\addlegendentry{LD+IS (eq-SE, +@T_IS@s/q)}
 
 \addplot[only marks,mark=*,mark size=1.85pt,mark options={fill=black,draw=white,line width=0.55pt},forget plot] coordinates {@DOTS_B@};
 
@@ -922,40 +940,50 @@ def _make_stde_scaling_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, ou
 \draw[black,line width=0.52pt] (axis cs:195,@Y_SUS_200_HI@) -- (axis cs:205,@Y_SUS_200_HI@);
 \draw[<->,>=Latex,black,line width=0.65pt]
   (axis cs:200,@Y_LD_200_LO@) -- (axis cs:200,@Y_SUS_200_HI@);
-\coordinate (sp200pt) at (axis cs:192,650);
+\coordinate (sp200pt) at (axis cs:195,715);
+\coordinate (be_sum_pt) at (axis cs:220,185);
 \end{axis}
 
-\node[draw=none,fill=white,fill opacity=0.88,text opacity=1,
-      align=center,inner sep=1.4pt,anchor=east,font=\fontsize{5.9}{6.9}\selectfont]
-  at (sp200pt) {\textbf{@SP_200@$\times$ faster}\\vs.\ SuS ($N=200$)};
+\node[draw=none,fill=white,fill opacity=0.90,text opacity=1,
+      align=right,inner sep=1.2pt,anchor=east,font=\fontsize{5.9}{6.9}\selectfont]
+  at (sp200pt) {\textbf{@SP_200@$\times$}};
 
-% Frameless opaque white mask for zoomed break-even inset in upper-left of panel (b)
-\fill[white,fill opacity=1]
-  (9.84cm,3.88cm) rectangle (12.74cm,5.99cm);
-\node[font=\fontsize{5.6}{6.4}\selectfont\bfseries,anchor=south] at (11.34cm,5.70cm)
+% Frameless amortization summary in empty bottom-right quadrant of panel (b)
+\node[draw=none,fill=white,fill opacity=0.90,text opacity=1,
+      align=right,inner sep=1.4pt,font=\fontsize{5.8}{7.3}\selectfont,anchor=east]
+  at (be_sum_pt) {
+    \textbf{Break-even \& $N=200$}\\
+    $N^* = @NSTAR_SOC@$ (SOC), $@NSTAR_SUS@$ (SuS)\\
+    LD-Full: @T_LD_200@s (\textbf{@SP_200@$\times$} vs.\ SuS)
+  };
+
+% Zoomed break-even inset in curve-free upper-center pocket between VarGrad-SOC and AMS
+\node[font=\fontsize{5.7}{6.5}\selectfont\bfseries,anchor=south] at (13.28cm,6.04cm)
   {Break-even $N^*\in\{@NSTAR_SOC@, @NSTAR_SUS@\}$};
 
 \begin{axis}[
   mresult,
-  at={(10.80cm,4.48cm)},width=1.82cm,height=1.14cm,
+  at={(12.22cm,4.88cm)},width=2.12cm,height=1.10cm,
   xmin=0,xmax=96,ymin=0,ymax=540,
   xtick={0,30,60,90},ytick={0,250,500},
   ymajorgrids=false,
   tick label style={font=\fontsize{5.5}{6.3}\selectfont},
-  label style={font=\fontsize{5.8}{6.6}\selectfont},
+  label style={font=\fontsize{5.7}{6.5}\selectfont},
   major tick length=1.6pt,
   xlabel={$N_{\mathrm{query}}$},ylabel={Time (s)},
-  xlabel style={at={(axis description cs:0.5,-0.24)},anchor=north},
-  ylabel style={at={(axis description cs:-0.28,0.5)},anchor=south},
+  xlabel style={at={(axis description cs:0.5,-0.32)},anchor=north},
+  ylabel style={at={(axis description cs:-0.27,0.5)},anchor=south},
 ]
+\draw[mgrey,densely dotted,line width=0.45pt] (axis cs:@NSTAR_SOC@,0) -- (axis cs:@NSTAR_SOC@,@T_TR@);
+\draw[mgrey,densely dotted,line width=0.45pt] (axis cs:@NSTAR_SUS@,0) -- (axis cs:@NSTAR_SUS@,@T_TR@);
 \addplot[mrose,dotted,line width=0.90pt] coordinates {@SOC_Z@};
 \addplot[mamber,dashdotted,line width=0.85pt] coordinates {@AMS_Z@};
 \addplot[morange,dashed,line width=0.95pt] coordinates {@SUS_Z@};
 \addplot[mteal,solid,line width=1.25pt] coordinates {@SURR_Z@};
 \addplot[mblue,densely dashed,line width=0.90pt] coordinates {@IS_Z@};
 \addplot[only marks,mark=*,mark size=1.5pt,mark options={fill=black,draw=white,line width=0.45pt}] coordinates {@DOTS_B@};
-\node[anchor=north,font=\fontsize{5.4}{6.2}\selectfont\bfseries] at (axis cs:@NSTAR_SOC@,340) {@NSTAR_SOC@};
-\node[anchor=north,font=\fontsize{5.4}{6.2}\selectfont\bfseries] at (axis cs:@NSTAR_SUS@,330) {@NSTAR_SUS@};
+\node[anchor=west,font=\fontsize{5.4}{6.2}\selectfont\bfseries,fill=white,fill opacity=0.88,text opacity=1,inner sep=0.6pt] at (axis cs:20.5,314) {@NSTAR_SOC@};
+\node[anchor=east,font=\fontsize{5.4}{6.2}\selectfont\bfseries,fill=white,fill opacity=0.88,text opacity=1,inner sep=0.6pt] at (axis cs:77.0,165) {@NSTAR_SUS@};
 \end{axis}
 
 \end{tikzpicture}
@@ -988,8 +1016,10 @@ def _make_stde_scaling_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, ou
         "@T_SUS@": f"{t_sus:.1f}",
         "@NSTAR_SUS@": f"{n_star_sus:.1f}",
         "@T_IS@": f"{t_is_eq:.2f}",
-        "@Y_LD_200_LO@": f"{y_ld_200 * 1.15:.2f}",
-        "@Y_SUS_200_HI@": f"{y_sus_200 * 0.96:.2f}",
+        "@T_TR@": f"{t_tr:.2f}",
+        "@T_LD_200@": f"{y_ld_200:.0f}",
+        "@Y_LD_200_LO@": f"{y_ld_200 + 18.0:.2f}",
+        "@Y_SUS_200_HI@": f"{y_sus_200 - 16.0:.2f}",
         "@SP_200@": f"{sp_200:.1f}",
         "@SOC_Z@": _fmt_coords(nq_zoom, nq_zoom * t_soc, "{:.1f}", "{:.2f}"),
         "@AMS_Z@": _fmt_coords(nq_zoom, nq_zoom * t_ams, "{:.1f}", "{:.2f}"),
@@ -1002,7 +1032,7 @@ def _make_stde_scaling_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, ou
     for k, v in repls.items():
         body = body.replace(k, v)
 
-    tex_src = pps._tikz_preamble(height_cm=7.00) + body
+    tex_src = pps._tikz_preamble(height_cm=8.30) + body
     pps._compile_tikz_figure(tex_src, "fig_m4_stde_scaling", out_dir.parent, out_dir)
 
 
