@@ -16,232 +16,171 @@ if str(EXP_DIR) not in sys.path:
     sys.path.insert(0, str(EXP_DIR))
 
 
-def _tikz_status_circle(cx: float, cy: float, status: str, radius: float = 0.082) -> str:
-    """Return TikZ commands for a clean flat status glyph (full, partial, or none)."""
-    if status == "full":
-        return rf"\fill[mteal] ({cx:.3f},{cy:.3f}) circle ({radius:.3f}cm);"
-    if status == "partial":
-        return (
-            rf"\fill[white] ({cx:.3f},{cy:.3f}) circle ({radius:.3f}cm);"
-            "\n"
-            rf"\fill[morange] ({cx:.3f},{cy:.3f}) -- ({cx:.3f},{cy + radius:.3f}) "
-            rf"arc (90:270:{radius:.3f}cm) -- cycle;"
-            "\n"
-            rf"\draw[morange,line width=0.58pt] ({cx:.3f},{cy:.3f}) circle ({radius:.3f}cm);"
-        )
-    return (
-        rf"\fill[white] ({cx:.3f},{cy:.3f}) circle ({radius:.3f}cm);"
-        "\n"
-        rf"\draw[draw=black!38,line width=0.58pt] ({cx:.3f},{cy:.3f}) circle ({radius:.3f}cm);"
-    )
-
-
-def _tikz_milestone_ring(cx: float, cy: float, radius: float = 0.070) -> str:
-    return (
-        rf"\fill[white] ({cx:.3f},{cy:.3f}) circle ({radius:.3f}cm);"
-        "\n"
-        rf"\draw[mblue,line width=0.68pt] ({cx:.3f},{cy:.3f}) circle ({radius:.3f}cm);"
-    )
-
-
-def _tikz_diamond(cx: float, cy: float, r: float = 0.082) -> str:
-    return (
-        rf"\draw[mblue,line width=0.66pt,fill=white] "
-        rf"({cx:.3f},{cy + r:.3f}) -- ({cx + r:.3f},{cy:.3f}) -- "
-        rf"({cx:.3f},{cy - r:.3f}) -- ({cx - r:.3f},{cy:.3f}) -- cycle;"
-    )
+def _open_dot(cx: float, cy: float, r: float = 0.062) -> str:
+    return rf"\filldraw[fill=white,draw=black,line width=0.58pt] ({cx:.2f},{cy:.2f}) circle ({r:.3f}cm);"
 
 
 def generate_positioning_figure(results_dir: Path, out_dir: Path) -> None:
-    """Generate open-canvas chronological positioning timeline and capability table in native TikZ."""
-    h_cm = 11.46
-
-    # Column boundaries, centers, and text widths (cm) on exact 16.51 cm (6.50 in) width
-    div_x = (2.74, 5.42, 8.16, 10.82, 13.68)
-    col_x = [1.40, 4.08, 6.79, 9.49]
-    col_w = [2.58, 2.64, 2.64, 2.58]
-
-    streams = [
-        {
-            "title": r"\textbf{I. Sequential Path Samplers}",
-            "stall": r"\textit{Limit: per-query cost or refit across $(\theta,\varepsilon,T)$}",
-            "y_top": 10.10,
-            "y_bot": 8.04,
-            "cells": [
-                (r"Kramers (1940)\\Au \& Beck (2001)", r"C\'erou \& Guyader (2007)\\LDP; SuS \& AMS splitting"),
-                (r"\mbox{Ben Hammouda et al.\,(2023)}\\Uribe et al.\ (2021)", r"CE-IS mixtures \&\\per-query SOC-IS"),
-                (r"Jacques-Dumas et al.\ (2024)\\Gao (2025)", r"RC-TAMS score transfer;\\spectral CE analysis"),
-                (r"Gong \& Cheung (2026)\\Arief et al.\ (2026)", r"adaptive NO-SuS;\\certifiable black-box IS"),
-            ],
-            "ours": r"\textbf{Dual-Mode Inference}\\{\itshape Sub-ms Mode~A +\\discrete-chain IS (Thm.~2)}",
-            "future": r"\textbf{Nonlocal Jump Noise}\\{\itshape Integro-diff.\ HJB \&\\L\'evy-jump Girsanov IS}",
-        },
-        {
-            "title": r"\textbf{II. Neural Operators \& Reliability}",
-            "stall": r"\textit{Limit: $\mathcal{O}(P_f^2)$ tail \& basin-gradient collapse}",
-            "y_top": 8.04,
-            "y_bot": 5.98,
-            "cells": [
-                (r"Scharfetter--Gummel (1969)\\Gobet (2000)", r"Gobet \& Menozzi (2010)\\absorbing PDE \& shifts"),
-                (r"Lu et al.\ (2021)\\Wang et al.\ (2021)", r"Garg et al.\ (2022);\\Gao et al.\ (2023) [FI-PINN]"),
-                (r"Wang et al.\ (2024, 2025)\\Huang et al.\ (2025)", r"PIPE, Neural Spline,\\PirateNet \& DONIS"),
-                (r"Wang et al.\ (2026)\\Song et al.\ (2026)", r"MV-DeepONet \&\\F2NARX surrogates"),
-            ],
-            "ours": r"\textbf{Hard-BC Cole--Hopf}\\{\itshape 3-term KL, IG-IC\\\& $\mathcal{O}(K)$ split-STDE\\(Thm.~1, Prop.~2)}",
-            "future": r"\textbf{3D Meshes \& Corners}\\{\itshape R-function SDFs \&\\point-cloud meshes;\\corner stepping}",
-        },
-        {
-            "title": r"\textbf{III. Control \& Log-Domain PDEs}",
-            "stall": r"\textit{Limit: fixed-query SOC, $\mathcal{O}(d)$ trace, or face tie}",
-            "y_top": 5.98,
-            "y_bot": 3.92,
-            "cells": [
-                (r"Fleming (1977)\\Todorov (2009)", r"Dupuis \& Wang (2007)\\Cole--Hopf \& LSE HJB"),
-                (r"Darbon et al.\ (2020)\\N\"usken \& Richter (2021)", r"Zhang et al.\ (2022)\\VarGrad \& Koopman IS"),
-                (r"Du et al.; Shi et al.\ (2024)\\Hu et al.\ (2025)", r"Doob Lagrangian,\\STDE \& Score-PINN"),
-                (r"Hammar et al.\ (2026)\\Le et al.\ (2026)", r"\mbox{Ben Hammouda et al.\,(2026)}\\Doob / TT-IS; L\'evy-FP"),
-            ],
-            "ours": r"\textbf{Face Partition $\chi_k$}\\{\itshape Multi-face branching +\\live corridor (Prop.~1, Cor.~2.1)}",
-            "future": r"\textbf{Unstructured $d \gg 50$}\\{\itshape Learned collective\\coords.\ \& latent\\symmetries}",
-        },
-    ]
+    """Generate an austere single-panel chronological TikZ timeline (zero boxes, zero grid, zero glyphs)."""
+    h_cm = 7.45
 
     lines: list[str] = []
 
-    # ---- Panel (a) Header & Master Timeline Axis ----
-    lines.append(
-        r"\node[head] at (0.06,11.14) {(a) Chronological evolution of rare-event first-passage methods and future research horizons};"
-    )
-    lines.append(r"\draw[black,line width=0.68pt] (0.06,10.50) -- (13.68,10.50);")
-    lines.append(r"\draw[mblue,densely dashed,line width=0.68pt,-Latex] (13.68,10.50) -- (16.45,10.50);")
-    for tx in div_x:
-        lines.append(rf"\draw[black,line width=0.52pt] ({tx:.2f},10.42) -- ({tx:.2f},10.58);")
+    # ---- Bottom chronological number-line axis (y = 0.68 cm) ----
+    y_ax = 0.68
+    lines.append(rf"\draw[black,line width=0.60pt] (0.35,{y_ax:.2f}) -- (11.65,{y_ax:.2f});")
+    lines.append(rf"\draw[black,densely dashed,line width=0.58pt,-Latex] (11.65,{y_ax:.2f}) -- (16.38,{y_ax:.2f});")
 
-    # Vertical column guide rules (subtle, zero boxes)
-    for tx in div_x[:3]:
-        lines.append(rf"\draw[black!12,line width=0.28pt] ({tx:.2f},3.92) -- ({tx:.2f},10.10);")
-    for tx in div_x[3:]:
-        lines.append(rf"\draw[black!32,densely dashed,line width=0.44pt] ({tx:.2f},3.92) -- ({tx:.2f},10.10);")
+    # Standard parallel axis-break slashes (//)
+    for bx in (1.48, 2.72, 5.55):
+        lines.append(rf"\fill[white] ({bx - 0.11:.2f},{y_ax - 0.14:.2f}) rectangle ({bx + 0.11:.2f},{y_ax + 0.14:.2f});")
+        lines.append(rf"\draw[black,line width=0.52pt] ({bx - 0.08:.2f},{y_ax - 0.12:.2f}) -- ({bx + 0.01:.2f},{y_ax + 0.12:.2f});")
+        lines.append(rf"\draw[black,line width=0.52pt] ({bx + 0.00:.2f},{y_ax - 0.12:.2f}) -- ({bx + 0.09:.2f},{y_ax + 0.12:.2f});")
 
-    era_headers = [
-        (1.40, r"\textbf{1940--2012}", r"\textit{Foundations \& splitting}"),
-        (4.08, r"\textbf{2020--2023}", r"\textit{Operators \& neural SOC}"),
-        (6.79, r"\textbf{2024--2025}", r"\textit{Absorbing, log-PDE \& IS}"),
-        (9.49, r"\textbf{2026}", r"\textit{Tail-aware SOTA}"),
-        (12.25, r"\textbf{This Work}", r"\textbf{\textit{LD-PI-DeepONet (\&-CR)}}"),
-        (15.07, r"\textbf{Future Horizons}", r"\textit{Open research frontiers}"),
+    ticks = [
+        (0.85, "1940"),
+        (2.10, "1977"),
+        (3.35, "2001"),
+        (4.25, "2007"),
+        (4.95, "2009"),
+        (6.20, "2021"),
+        (7.25, "2023"),
+        (8.25, "2024"),
+        (9.20, "2025"),
+        (10.15, "2026"),
     ]
-    for ex, etop, esub in era_headers:
+    for tx, tlbl in ticks:
+        lines.append(rf"\draw[black,line width=0.50pt] ({tx:.2f},{y_ax - 0.07:.2f}) -- ({tx:.2f},{y_ax + 0.07:.2f});")
         lines.append(
-            rf"\node[anchor=south,inner sep=1pt,font=\fontsize{{7.2}}{{8.2}}\selectfont] at ({ex:.2f},10.59) {{{etop}}};"
+            rf"\node[anchor=north,inner sep=1pt,font=\fontsize{{7.0}}{{8.0}}\selectfont] at ({tx:.2f},{y_ax - 0.12:.2f}) {{{tlbl}}};"
         )
-        lines.append(
-            rf"\node[anchor=north,inner sep=1pt,font=\fontsize{{6.4}}{{7.4}}\selectfont] at ({ex:.2f},10.40) {{{esub}}};"
-        )
-
-    # Horizontal stream dividers (open booktabs feel)
-    for dy in (10.10, 8.04, 5.98, 3.92):
-        lw = "0.52pt" if dy in (10.10, 3.92) else "0.34pt"
-        col = "black!48" if dy in (10.10, 3.92) else "black!22"
-        lines.append(rf"\draw[{col},line width={lw}] (0.06,{dy:.2f}) -- (16.45,{dy:.2f});")
-
-    # Vertical synthesis spine inside "This Work"
-    y_tracks = [s["y_bot"] + 0.86 for s in streams]
-    lines.append(rf"\draw[mteal,line width=1.08pt] (11.16,{y_tracks[-1] - 0.30:.2f}) -- (11.16,{y_tracks[0] + 0.30:.2f});")
-
-    for s in streams:
-        y_hdr = s["y_top"] - 0.24
-        y_tr = s["y_bot"] + 0.86
-        lines.append(
-            rf"\node[anchor=west,inner sep=0.6pt,font=\fontsize{{7.05}}{{8.0}}\selectfont] at (0.08,{y_hdr:.2f}) {{{s['title']}}};"
-        )
-        lines.append(
-            rf"\node[anchor=east,inner sep=0.6pt,font=\fontsize{{6.35}}{{7.3}}\selectfont] at (10.68,{y_hdr:.2f}) {{{s['stall']}}};"
-        )
-
-        # Historical track wire + rust stall bar + synthesis arrow + future lead-out
-        lines.append(rf"\draw[mblue,line width=0.56pt] (0.34,{y_tr:.2f}) -- (10.66,{y_tr:.2f});")
-        lines.append(rf"\draw[morange,line width=1.00pt] (10.66,{y_tr - 0.13:.2f}) -- (10.66,{y_tr + 0.13:.2f});")
-        lines.append(rf"\draw[mteal,line width=0.82pt,-Latex] (10.74,{y_tr:.2f}) -- (11.07,{y_tr:.2f});")
-        lines.append(rf"\fill[mteal,draw=white,line width=0.35pt] (11.16,{y_tr:.2f}) circle (0.086cm);")
-        lines.append(rf"\draw[mblue,densely dashed,line width=0.66pt,-Latex] (13.56,{y_tr:.2f}) -- (13.90,{y_tr:.2f});")
-        lines.append(_tikz_diamond(14.01, y_tr, r=0.082))
-
-        for cx, cw, (above_txt, below_txt) in zip(col_x, col_w, s["cells"]):
-            lines.append(_tikz_milestone_ring(cx, y_tr, radius=0.070))
-            lines.append(
-                rf"\node[anchor=south,align=center,text width={cw:.2f}cm,inner sep=0.4pt,"
-                rf"font=\fontsize{{5.95}}{{7.15}}\selectfont] at ({cx:.2f},{y_tr + 0.12:.2f}) {{{above_txt}}};"
-            )
-            lines.append(
-                rf"\node[anchor=north,align=center,text width={cw:.2f}cm,inner sep=0.4pt,"
-                rf"font=\fontsize{{5.90}}{{7.10}}\selectfont\itshape] at ({cx:.2f},{y_tr - 0.12:.2f}) {{{below_txt}}};"
-            )
-
-        # This Work & Future Horizons entries (explicit line breaks, zero hyphenation)
-        lines.append(
-            rf"\node[anchor=west,align=left,text width=2.24cm,inner sep=0.6pt,"
-            rf"font=\fontsize{{6.45}}{{7.65}}\selectfont] at (11.33,{y_tr:.2f}) {{\raggedright {s['ours']}}};"
-        )
-        lines.append(
-            rf"\node[anchor=west,align=left,text width=2.24cm,inner sep=0.6pt,"
-            rf"font=\fontsize{{6.45}}{{7.65}}\selectfont] at (14.18,{y_tr:.2f}) {{\raggedright {s['future']}}};"
-        )
-
-    # ---- Panel (b): Open booktabs Structural Capability Comparison ----
     lines.append(
-        r"\node[head] at (0.06,3.44) {(b) Structural capability comparison across solver classes};"
+        rf"\node[anchor=north,inner sep=1pt,font=\fontsize{{7.1}}{{8.0}}\selectfont\bfseries] at (12.22,{y_ax - 0.12:.2f}) {{This work}};"
     )
-    # Inline flat glyph legend (pure black text)
-    lines.append(_tikz_status_circle(11.12, 3.44, "full", radius=0.076))
     lines.append(
-        r"\node[anchor=west,inner sep=0.6pt,font=\fontsize{6.8}{7.8}\selectfont] at (11.24,3.44) {Supported};"
-    )
-    lines.append(_tikz_status_circle(12.66, 3.44, "partial", radius=0.076))
-    lines.append(
-        r"\node[anchor=west,inner sep=0.6pt,font=\fontsize{6.8}{7.8}\selectfont] at (12.78,3.44) {Partial / single-query};"
-    )
-    lines.append(_tikz_status_circle(15.08, 3.44, "none", radius=0.076))
-    lines.append(
-        r"\node[anchor=west,inner sep=0.6pt,font=\fontsize{6.8}{7.8}\selectfont] at (15.20,3.44) {Unsupported};"
+        rf"\node[anchor=north,inner sep=1pt,font=\fontsize{{7.0}}{{8.0}}\selectfont] at (15.10,{y_ax - 0.12:.2f}) {{Future extensions}};"
     )
 
-    # Booktabs rules
-    lines.append(r"\draw[black,line width=0.68pt] (0.06,3.16) -- (16.45,3.16);")
-    lines.append(r"\draw[black,line width=0.42pt] (0.06,2.40) -- (16.45,2.40);")
-    lines.append(r"\draw[black!38,line width=0.32pt] (0.06,0.57) -- (16.45,0.57);")
-    lines.append(r"\draw[black,line width=0.68pt] (0.06,0.06) -- (16.45,0.06);")
+    # ---- Stream 1: Rare-event path sampling (y = 6.10, starts 1940) ----
+    y1 = 6.10
+    lines.append(
+        r"\node[anchor=west,inner sep=0.6pt,font=\fontsize{7.5}{8.6}\selectfont] at (0.35,7.06) "
+        r"{\textbf{Rare-event path sampling}\ \ {\fontsize{6.8}{7.8}\selectfont (accurate tails; restarts per $(\theta,\varepsilon,T)$ query)}};"
+    )
+    lines.append(rf"\draw[black,line width=0.58pt] (0.85,{y1:.2f}) -- (10.15,{y1:.2f});")
+    for dx in (0.85, 3.35, 4.25, 6.20, 8.25, 10.15):
+        lines.append(_open_dot(dx, y1))
 
-    cap_x = [7.38, 8.98, 10.58, 12.18, 13.80, 15.48]
-    cap_headers = [
-        r"\textbf{Single-op.}\\$(\theta,\varepsilon,T)$ \textbf{reuse}",
-        r"\textbf{Deep tail}\\($\leq 10^{-6}$)",
-        r"\textbf{Smooth}\\$f_{\tau_D}(t)$",
-        r"\textbf{Multi-face}\\$\gamma_k(x,t)$",
-        r"\textbf{$\mathcal{O}(K)$ / rollout}\\high-$d$ \textbf{step}",
-        r"\textbf{Amortized}\\discrete-chain \textbf{IS}",
+    # Stream 1 labels (upright Times Roman, generous horizontal clearance)
+    lines.append(
+        rf"\node[anchor=south west,align=left,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (0.65,{y1 + 0.11:.2f}) {{Kramers (1940)\\escape rate}};"
+    )
+    lines.append(
+        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (4.25,{y1 + 0.11:.2f}) {{C\'erou \& Guyader (2007)\\multilevel splitting}};"
+    )
+    lines.append(
+        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (8.25,{y1 + 0.11:.2f}) {{Jacques-Dumas et al.\\(2024): score TAMS}};"
+    )
+    lines.append(
+        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (3.35,{y1 - 0.11:.2f}) {{Au \& Beck (2001)\\subset simulation}};"
+    )
+    lines.append(
+        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (6.20,{y1 - 0.11:.2f}) {{Uribe et al.\ (2021)\\cross-entropy IS}};"
+    )
+    lines.append(
+        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (9.08,{y1 - 0.11:.2f}) {{Gong \& Cheung (2026)\\NO-assisted SuS}};"
+    )
+
+    # ---- Stream 2: Parametric neural operators (y = 3.95, starts 2021) ----
+    y2 = 3.95
+    lines.append(
+        rf"\node[anchor=east,align=right,inner sep=0.6pt,font=\fontsize{{7.4}}{{8.6}}\selectfont] at (4.70,{y2:.2f}) "
+        r"{\textbf{Parametric neural operators}\\{\fontsize{6.8}{7.8}\selectfont (fast reuse; $\mathcal{O}(P_f^2)$ tail collapse)}};"
+    )
+    lines.append(rf"\draw[black,line width=0.58pt] (6.20,{y2:.2f}) -- (10.15,{y2:.2f});")
+    for dx in (6.20, 7.25, 8.25, 9.20, 10.15):
+        lines.append(_open_dot(dx, y2))
+
+    lines.append(
+        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (5.82,{y2 + 0.11:.2f}) {{Lu et al.; Wang et al.\\(2021): PI-DeepONet}};"
+    )
+    lines.append(
+        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (7.78,{y2 + 0.11:.2f}) {{Wang et al.\ (2024)\\PIPE, PirateNet}};"
+    )
+    lines.append(
+        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (9.58,{y2 + 0.11:.2f}) {{Wang et al.\ (2026)\\Song et al.\ (2026)}};"
+    )
+    lines.append(
+        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (7.02,{y2 - 0.11:.2f}) {{Garg et al.\ (2022)\\Gao et al.\ (2023)}};"
+    )
+    lines.append(
+        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (9.30,{y2 - 0.11:.2f}) {{Huang et al.\ (2025)\\DONIS; Neural Spline}};"
+    )
+
+    # ---- Stream 3: Optimal control & log-HJB (y = 1.85, starts 1977) ----
+    y3 = 1.85
+    lines.append(
+        r"\node[anchor=west,inner sep=0.6pt,font=\fontsize{7.5}{8.6}\selectfont] at (0.35,2.80) "
+        r"{\textbf{Optimal control \& log-HJB}\ \ {\fontsize{6.8}{7.8}\selectfont (fixed query; global sheets tie exit faces)}};"
+    )
+    lines.append(rf"\draw[black,line width=0.58pt] (2.10,{y3:.2f}) -- (10.15,{y3:.2f});")
+    for dx in (2.10, 4.95, 6.20, 8.25, 9.20, 10.15):
+        lines.append(_open_dot(dx, y3))
+
+    lines.append(
+        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (2.10,{y3 + 0.11:.2f}) {{Fleming (1977)\\Cole--Hopf exit HJB}};"
+    )
+    lines.append(
+        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (6.20,{y3 + 0.11:.2f}) {{N\"usken \& Richter (2021)\\variational HJB control}};"
+    )
+    lines.append(
+        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (8.98,{y3 + 0.11:.2f}) {{Hu et al.\ (2025)\\Score-PINN; Gao (2025)}};"
+    )
+    lines.append(
+        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (4.85,{y3 - 0.11:.2f}) {{Todorov (2009)\\LSE control composition}};"
+    )
+    lines.append(
+        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (7.70,{y3 - 0.11:.2f}) {{Du et al.\ (2024): Doob\\Shi et al.\ (2024): STDE}};"
+    )
+    lines.append(
+        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (10.22,{y3 - 0.11:.2f}) {{Hammar et al.\ (2026)\\Le et al.\ (2026)}};"
+    )
+
+    # ---- Smooth convergence into single slate-navy dot (This work) ----
+    x_hub, y_hub = 10.95, 3.95
+    lines.append(
+        rf"\draw[black,line width=0.60pt] (10.15,{y1:.2f}) .. controls (10.88,{y1:.2f}) and (10.82,{y_hub:.2f}) .. ({x_hub:.2f},{y_hub:.2f});"
+    )
+    lines.append(rf"\draw[black,line width=0.60pt] (10.15,{y2:.2f}) -- ({x_hub:.2f},{y_hub:.2f});")
+    lines.append(
+        rf"\draw[black,line width=0.60pt] (10.15,{y3:.2f}) .. controls (10.88,{y3:.2f}) and (10.82,{y_hub:.2f}) .. ({x_hub:.2f},{y_hub:.2f});"
+    )
+    lines.append(rf"\fill[mteal] ({x_hub:.2f},{y_hub:.2f}) circle (0.090cm);")
+
+    lines.append(
+        rf"\node[anchor=west,align=left,inner sep=0.6pt,font=\fontsize{{6.25}}{{7.9}}\selectfont] at (11.12,{y_hub:.2f}) "
+        r"{\textbf{LD-PI-DeepONet (-CR)}\\Cole--Hopf $(\theta,\varepsilon,T)$ op.\\hard BC, IG short-time\\face $\chi_k$, $\mathcal{O}(K)$ STDE\\Mode~A \& Mode~B IS};"
+    )
+
+    # ---- Dashed outgoing branches to open future extensions ----
+    future_items = [
+        (5.75, r"Nonlocal L\'evy jumps\\(integro-diff.\ HJB,\\jump Girsanov IS)"),
+        (3.95, r"3D meshes \& corners\\(R-function SDFs,\\adaptive stepping)"),
+        (2.15, r"Unstructured $d \gg 50$\\(learned collective\\coordinates)"),
     ]
-    lines.append(
-        r"\node[anchor=west,inner sep=0.6pt,font=\fontsize{7.0}{8.0}\selectfont\bfseries] at (0.08,2.78) {Solver class (representative works)};"
-    )
-    for cx, chdr in zip(cap_x, cap_headers):
+    x_fan = 13.78
+    lines.append(rf"\draw[black,densely dashed,line width=0.52pt] (13.56,{y_hub:.2f}) -- ({x_fan:.2f},{y_hub:.2f});")
+    for fy, flbl in future_items:
+        if abs(fy - y_hub) < 1e-3:
+            lines.append(rf"\draw[black,densely dashed,line width=0.52pt,-Latex] ({x_fan:.2f},{y_hub:.2f}) -- (14.08,{fy:.2f});")
+        else:
+            lines.append(rf"\draw[black,densely dashed,line width=0.52pt] ({x_fan:.2f},{y_hub:.2f}) -- ({x_fan:.2f},{fy:.2f});")
+            lines.append(rf"\draw[black,densely dashed,line width=0.52pt,-Latex] ({x_fan:.2f},{fy:.2f}) -- (14.08,{fy:.2f});")
+        lines.append(_open_dot(14.17, fy))
         lines.append(
-            rf"\node[anchor=center,align=center,inner sep=0.6pt,font=\fontsize{{6.65}}{{7.8}}\selectfont] at ({cx:.2f},2.78) {{{chdr}}};"
+            rf"\node[anchor=west,align=left,inner sep=0.6pt,font=\fontsize{{6.25}}{{7.7}}\selectfont] at (14.31,{fy:.2f}) "
+            rf"{{{flbl}}};"
         )
-
-    rows = [
-        (2.08, r"Sequential splitting (Au \& Beck, 2001; Gong \& Cheung, 2026)", ["none", "full", "partial", "partial", "full", "partial"]),
-        (1.66, r"Linear-BKE \& PIPE operators (Wang et al., 2024; Huang et al., 2025)", ["full", "none", "partial", "none", "partial", "none"]),
-        (1.24, r"Per-query SOC \& Doob (N\"usken \& Richter, 2021; Du et al., 2024)", ["none", "full", "none", "partial", "full", "partial"]),
-        (0.82, r"Log-PDE \& global LSE HJB (Todorov, 2009; Hu et al., 2025)", ["partial", "partial", "partial", "none", "partial", "partial"]),
-        (0.32, r"\textbf{LD-PI-DeepONet \& LD-PI-DeepONet-CR (This work)}", ["full", "full", "full", "full", "full", "full"]),
-    ]
-    for ry, label, statuses in rows:
-        lines.append(
-            rf"\node[anchor=west,inner sep=0.6pt,font=\fontsize{{6.85}}{{7.9}}\selectfont] at (0.08,{ry:.2f}) {{{label}}};"
-        )
-        for cx, st in zip(cap_x, statuses):
-            lines.append(_tikz_status_circle(cx, ry, st, radius=0.082))
 
     body_tex = "\n".join(lines)
     tex_src = _tikz_preamble(h_cm) + rf"""
