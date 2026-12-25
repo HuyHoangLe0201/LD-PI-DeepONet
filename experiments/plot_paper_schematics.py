@@ -20,165 +20,226 @@ def _open_dot(cx: float, cy: float, r: float = 0.062) -> str:
     return rf"\filldraw[fill=white,draw=black,line width=0.58pt] ({cx:.2f},{cy:.2f}) circle ({r:.3f}cm);"
 
 
+def _leader(x0: float, y0: float, x1: float, y1: float) -> str:
+    return rf"\draw[black,line width=0.36pt] ({x0:.2f},{y0:.2f}) -- ({x1:.2f},{y1:.2f});"
+
+
 def generate_positioning_figure(results_dir: Path, out_dir: Path) -> None:
     """Generate an austere single-panel chronological TikZ timeline (zero boxes, zero grid, zero glyphs)."""
-    h_cm = 7.45
+    h_cm = 11.45
 
     lines: list[str] = []
 
-    # ---- Bottom chronological number-line axis (y = 0.68 cm) ----
-    y_ax = 0.68
-    lines.append(rf"\draw[black,line width=0.60pt] (0.35,{y_ax:.2f}) -- (11.65,{y_ax:.2f});")
-    lines.append(rf"\draw[black,densely dashed,line width=0.58pt,-Latex] (11.65,{y_ax:.2f}) -- (16.38,{y_ax:.2f});")
+    # ---- Bottom chronological number-line axis (y = 1.82 cm) ----
+    y_ax = 1.82
+    lines.append(rf"\draw[black,line width=0.60pt] (0.20,{y_ax:.2f}) -- (13.65,{y_ax:.2f});")
+    lines.append(rf"\draw[black,densely dashed,line width=0.58pt,-Latex] (13.65,{y_ax:.2f}) -- (16.38,{y_ax:.2f});")
 
-    # Standard parallel axis-break slashes (//)
-    for bx in (1.48, 2.72, 5.55):
-        lines.append(rf"\fill[white] ({bx - 0.11:.2f},{y_ax - 0.14:.2f}) rectangle ({bx + 0.11:.2f},{y_ax + 0.14:.2f});")
-        lines.append(rf"\draw[black,line width=0.52pt] ({bx - 0.08:.2f},{y_ax - 0.12:.2f}) -- ({bx + 0.01:.2f},{y_ax + 0.12:.2f});")
-        lines.append(rf"\draw[black,line width=0.52pt] ({bx + 0.00:.2f},{y_ax - 0.12:.2f}) -- ({bx + 0.09:.2f},{y_ax + 0.12:.2f});")
+    # 11 historical ticks spaced evenly across 0.45..9.65 (dx = 0.92 cm; 1.84 cm within each tier)
+    xs_hist = [0.45 + 0.92 * i for i in range(11)]
+    # Standard parallel axis-break slashes (//) at multi-year jumps
+    for i_left in (0, 1, 2, 5):
+        bx = 0.5 * (xs_hist[i_left] + xs_hist[i_left + 1])
+        lines.append(rf"\fill[white] ({bx - 0.10:.2f},{y_ax - 0.13:.2f}) rectangle ({bx + 0.10:.2f},{y_ax + 0.13:.2f});")
+        lines.append(rf"\draw[black,line width=0.50pt] ({bx - 0.07:.2f},{y_ax - 0.11:.2f}) -- ({bx + 0.01:.2f},{y_ax + 0.11:.2f});")
+        lines.append(rf"\draw[black,line width=0.50pt] ({bx + 0.00:.2f},{y_ax - 0.11:.2f}) -- ({bx + 0.08:.2f},{y_ax + 0.11:.2f});")
 
-    ticks = [
-        (0.85, "1940"),
-        (2.10, "1977"),
-        (3.35, "2001"),
-        (4.25, "2007"),
-        (4.95, "2009"),
-        (6.20, "2021"),
-        (7.25, "2023"),
-        (8.25, "2024"),
-        (9.20, "2025"),
-        (10.15, "2026"),
+    # Two upright staggered tiers — compact 2-line milestone tags guaranteed <= 1.60 cm wide
+    tier_a = [
+        (xs_hist[0], "west", "left", 0.18, r"\textbf{1940}\\Barrier\\escape law"),
+        (xs_hist[2], "center", "center", xs_hist[2], r"\textbf{1977}\\Cole--Hopf\\exit HJB"),
+        (xs_hist[4], "center", "center", xs_hist[4], r"\textbf{2007--09}\\AMS \& LSE\\control sum"),
+        (xs_hist[6], "center", "center", xs_hist[6], r"\textbf{2020--21}\\DeepONet \&\\VarGrad HJB"),
+        (xs_hist[8], "center", "center", xs_hist[8], r"\textbf{2024}\\PIPE, Doob\\\& STDE"),
+        (xs_hist[10], "center", "center", xs_hist[10], r"\textbf{2026}\\NO-SuS \&\\tail-matched NO"),
     ]
-    for tx, tlbl in ticks:
+    tier_b = [
+        (xs_hist[1], r"\textbf{1967}\\Short-time\\geodesic limit"),
+        (xs_hist[3], r"\textbf{2000--01}\\Killed shift\\\& SuS levels"),
+        (xs_hist[5], r"\textbf{2012}\\Instanton\\action LDP"),
+        (xs_hist[7], r"\textbf{2022--23}\\Hard-BC \&\\FI-PINNs"),
+        (xs_hist[9], r"\textbf{2025}\\DONIS \&\\Score-PDE"),
+    ]
+    for tx, aln_mode, aln_txt, lx, tlbl in tier_a:
         lines.append(rf"\draw[black,line width=0.50pt] ({tx:.2f},{y_ax - 0.07:.2f}) -- ({tx:.2f},{y_ax + 0.07:.2f});")
         lines.append(
-            rf"\node[anchor=north,inner sep=1pt,font=\fontsize{{7.0}}{{8.0}}\selectfont] at ({tx:.2f},{y_ax - 0.12:.2f}) {{{tlbl}}};"
+            rf"\node[anchor=north {aln_mode if aln_mode != 'center' else ''},align={aln_txt},inner sep=1pt,font=\fontsize{{5.9}}{{6.7}}\selectfont] at ({lx:.2f},1.70) {{{tlbl}}};"
+            .replace("anchor=north ,", "anchor=north,")
         )
+    for tx, tlbl in tier_b:
+        lines.append(rf"\draw[black,line width=0.50pt] ({tx:.2f},{y_ax:.2f}) -- ({tx:.2f},{y_ax + 0.07:.2f});")
+        lines.append(_leader(tx, y_ax, tx, 0.90))
+        lines.append(
+            rf"\node[anchor=north,align=center,inner sep=1pt,font=\fontsize{{5.9}}{{6.7}}\selectfont] at ({tx:.2f},0.86) {{{tlbl}}};"
+        )
+
+    # Right-hand era milestones
+    lines.append(rf"\draw[black,line width=0.50pt] (11.95,{y_ax - 0.07:.2f}) -- (11.95,{y_ax + 0.07:.2f});")
     lines.append(
-        rf"\node[anchor=north,inner sep=1pt,font=\fontsize{{7.1}}{{8.0}}\selectfont\bfseries] at (12.22,{y_ax - 0.12:.2f}) {{This work}};"
+        r"\node[anchor=north,align=center,inner sep=1pt,font=\fontsize{5.95}{6.8}\selectfont] at (11.95,1.70) "
+        r"{\textbf{This work}\\Amortized Cole--Hopf\\\& multi-face IS};"
     )
+    lines.append(rf"\draw[black,line width=0.50pt] (15.10,{y_ax - 0.07:.2f}) -- (15.10,{y_ax + 0.07:.2f});")
     lines.append(
-        rf"\node[anchor=north,inner sep=1pt,font=\fontsize{{7.0}}{{8.0}}\selectfont] at (15.10,{y_ax - 0.12:.2f}) {{Future extensions}};"
+        r"\node[anchor=north,align=center,inner sep=1pt,font=\fontsize{5.95}{6.8}\selectfont] at (15.10,1.70) "
+        r"{\textbf{Future extensions}\\Jump HJB, 3D SDFs\\\& learned CVs};"
     )
 
-    # ---- Stream 1: Rare-event path sampling (y = 6.10, starts 1940) ----
-    y1 = 6.10
-    lines.append(
-        r"\node[anchor=west,inner sep=0.6pt,font=\fontsize{7.5}{8.6}\selectfont] at (0.35,7.06) "
-        r"{\textbf{Rare-event path sampling}\ \ {\fontsize{6.8}{7.8}\selectfont (accurate tails; restarts per $(\theta,\varepsilon,T)$ query)}};"
-    )
-    lines.append(rf"\draw[black,line width=0.58pt] (0.85,{y1:.2f}) -- (10.15,{y1:.2f});")
-    for dx in (0.85, 3.35, 4.25, 6.20, 8.25, 10.15):
-        lines.append(_open_dot(dx, y1))
+    # Helper to draw aligned label + dot without overlaps
+    def _stream_label(
+        dx: float,
+        dy: float,
+        lx: float,
+        above: bool,
+        lbl: str,
+        anch_x: str = "center",
+        font_pt: str = "5.85",
+        lead_pt: str = "6.70",
+        gap: float = 0.14,
+    ) -> None:
+        sgn = 1.0 if above else -1.0
+        if anch_x == "center" and abs(lx - dx) > 0.08:
+            lines.append(_leader(dx, dy + sgn * 0.064, lx, dy + sgn * (gap - 0.01)))
+        anch = ("south" if above else "north") + (f" {anch_x}" if anch_x != "center" else "")
+        aln = "left" if anch_x == "west" else ("right" if anch_x == "east" else "center")
+        lines.append(
+            rf"\node[anchor={anch},align={aln},inner sep=0.5pt,font=\fontsize{{{font_pt}}}{{{lead_pt}}}\selectfont] "
+            rf"at ({lx:.2f},{dy + sgn * gap:.2f}) {{{lbl}}};"
+        )
 
-    # Stream 1 labels (upright Times Roman, generous horizontal clearance)
+    # ---- Stream 1: Rare-event path sampling & asymptotics (y = 9.55, starts 1940) ----
+    y1 = 9.55
     lines.append(
-        rf"\node[anchor=south west,align=left,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (0.65,{y1 + 0.11:.2f}) {{Kramers (1940)\\escape rate}};"
+        r"\node[anchor=west,inner sep=0.6pt,font=\fontsize{7.2}{8.2}\selectfont] at (0.18,11.02) "
+        r"{\textbf{Rare-event path sampling \& asymptotics}\ \ {\fontsize{6.3}{7.2}\selectfont (accurate single-query tails; restarts per $(\theta,\varepsilon,T)$ query, no continuous FPFT field)}};"
     )
-    lines.append(
-        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (4.25,{y1 + 0.11:.2f}) {{C\'erou \& Guyader (2007)\\multilevel splitting}};"
-    )
-    lines.append(
-        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (8.25,{y1 + 0.11:.2f}) {{Jacques-Dumas et al.\\(2024): score TAMS}};"
-    )
-    lines.append(
-        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (3.35,{y1 - 0.11:.2f}) {{Au \& Beck (2001)\\subset simulation}};"
-    )
-    lines.append(
-        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (6.20,{y1 - 0.11:.2f}) {{Uribe et al.\ (2021)\\cross-entropy IS}};"
-    )
-    lines.append(
-        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (9.08,{y1 - 0.11:.2f}) {{Gong \& Cheung (2026)\\NO-assisted SuS}};"
-    )
+    lines.append(rf"\draw[black,line width=0.58pt] ({xs_hist[0]:.2f},{y1:.2f}) -- ({xs_hist[10]:.2f},{y1:.2f});")
+    for idx in (0, 3, 4, 5, 6, 8, 10):
+        lines.append(_open_dot(xs_hist[idx], y1))
 
-    # ---- Stream 2: Parametric neural operators (y = 3.95, starts 2021) ----
-    y2 = 3.95
-    lines.append(
-        rf"\node[anchor=east,align=right,inner sep=0.6pt,font=\fontsize{{7.4}}{{8.6}}\selectfont] at (4.70,{y2:.2f}) "
-        r"{\textbf{Parametric neural operators}\\{\fontsize{6.8}{7.8}\selectfont (fast reuse; $\mathcal{O}(P_f^2)$ tail collapse)}};"
-    )
-    lines.append(rf"\draw[black,line width=0.58pt] (6.20,{y2:.2f}) -- (10.15,{y2:.2f});")
-    for dx in (6.20, 7.25, 8.25, 9.20, 10.15):
-        lines.append(_open_dot(dx, y2))
+    # Above: 4 nodes spaced across x = 0.18 .. 9.65 (centers: 0.18L, 3.66, 6.24, 8.78)
+    _stream_label(xs_hist[0], y1, 0.18, True,
+                  r"Kramers (1940)\\1D barrier $\propto e^{-\Delta U/\varepsilon}$\\(stationary $\varepsilon{\to}0$ only)",
+                  anch_x="west")
+    _stream_label(xs_hist[4], y1, 3.66, True,
+                  r"C\'erou \& Guyader (2007)\\AMS trajectory cloning\\(1D score; per-query)")
+    _stream_label(xs_hist[6], y1, 6.24, True,
+                  r"Uribe et al.\ (2021)\\CE-IS vMF mixture\\(refits proposal per $\boldsymbol{\xi}$)")
+    _stream_label(xs_hist[10], y1, 8.78, True,
+                  r"Gong \& Cheung; Arief et al.\\(2026): NO-SuS; cert.\ IS\\(1-query, no $(\theta,\varepsilon,T)$ reuse)")
 
-    lines.append(
-        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (5.82,{y2 + 0.11:.2f}) {{Lu et al.; Wang et al.\\(2021): PI-DeepONet}};"
-    )
-    lines.append(
-        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (7.78,{y2 + 0.11:.2f}) {{Wang et al.\ (2024)\\PIPE, PirateNet}};"
-    )
-    lines.append(
-        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (9.58,{y2 + 0.11:.2f}) {{Wang et al.\ (2026)\\Song et al.\ (2026)}};"
-    )
-    lines.append(
-        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (7.02,{y2 - 0.11:.2f}) {{Garg et al.\ (2022)\\Gao et al.\ (2023)}};"
-    )
-    lines.append(
-        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (9.30,{y2 - 0.11:.2f}) {{Huang et al.\ (2025)\\DONIS; Neural Spline}};"
-    )
+    # Below: 3 nodes spaced across x = 2.00 .. 9.10 (centers: 2.85, 5.48, 8.02)
+    _stream_label(xs_hist[3], y1, 2.85, False,
+                  r"Gobet (2000); Au \& Beck (2001)\\$\pm c_G\sigma_n\sqrt{\varepsilon\Delta t}$; SuS $\prod_j P_j$\\[0.8pt]($\mathcal{O}(1/N)$ bias; per-query)",
+                  gap=0.17)
+    _stream_label(xs_hist[5], y1, 5.48, False,
+                  r"Freidlin \& Wentzell (2012)\\instanton action LDP\\(asymptotic, fixed $\theta$)",
+                  gap=0.17)
+    _stream_label(xs_hist[8], y1, 8.02, False,
+                  r"Jacques-Dumas et al.\ (2024)\\RC-TAMS score transfer\\(refits near $\theta$)",
+                  gap=0.17)
 
-    # ---- Stream 3: Optimal control & log-HJB (y = 1.85, starts 1977) ----
-    y3 = 1.85
+    # ---- Stream 2: Parametric neural operators & boundary surrogates (y = 6.50, starts 2021) ----
+    y2 = 6.50
     lines.append(
-        r"\node[anchor=west,inner sep=0.6pt,font=\fontsize{7.5}{8.6}\selectfont] at (0.35,2.80) "
-        r"{\textbf{Optimal control \& log-HJB}\ \ {\fontsize{6.8}{7.8}\selectfont (fixed query; global sheets tie exit faces)}};"
+        rf"\node[anchor=west,align=left,inner sep=0.6pt] at (0.18,{y2:.2f}) "
+        r"{{\fontsize{7.2}{8.2}\selectfont\textbf{Parametric neural}}\\{\fontsize{7.2}{8.2}\selectfont\textbf{operators \&}}\\{\fontsize{7.2}{8.2}\selectfont\textbf{boundary surrogates}}\\[2.0pt]"
+        r"{\fontsize{6.2}{7.1}\selectfont (amortized $(\theta,T)$ reuse,}\\{\fontsize{6.2}{7.1}\selectfont but linear-BKE $L_2$ loss}\\{\fontsize{6.2}{7.1}\selectfont collapses as $\mathcal{O}(P_f^2)$ and}\\{\fontsize{6.2}{7.1}\selectfont $\nabla_x P_f \to 0$ in tails)}};"
     )
-    lines.append(rf"\draw[black,line width=0.58pt] (2.10,{y3:.2f}) -- (10.15,{y3:.2f});")
-    for dx in (2.10, 4.95, 6.20, 8.25, 9.20, 10.15):
-        lines.append(_open_dot(dx, y3))
+    lines.append(rf"\draw[black,line width=0.58pt] ({xs_hist[6]:.2f},{y2:.2f}) -- ({xs_hist[10]:.2f},{y2:.2f});")
+    for idx in (6, 7, 8, 9, 10):
+        lines.append(_open_dot(xs_hist[idx], y2))
 
+    # Above: 3 nodes spaced cleanly left of x=9.85 with compact line widths
+    _stream_label(xs_hist[6], y2, 4.18, True,
+                  r"Lu et al.; Wang et al.\ (2021)\\DeepONet \& PI-DeepONet\\($\|\mathcal{R}_{\mathrm{BKE}}\|_2^2 = \mathcal{O}(P_f^2)$)",
+                  gap=0.16)
+    _stream_label(xs_hist[8], y2, 6.46, True,
+                  r"Wang et al.\ (2024)\\PIPE $(\theta,T)$; PirateNet\\(linear scale; no IS)",
+                  gap=0.16)
+    _stream_label(xs_hist[10], y2, 8.66, True,
+                  r"Wang et al.; Song et al.\\(2026): MV-DO, F2NARX\\($P_f{\sim}10^{-2}$, no rare FPFT)",
+                  gap=0.16)
+
+    # Below: 2 nodes (centers: 5.02, 8.15) -> 3.13 cm apart!
+    _stream_label(xs_hist[7], y2, 5.02, False,
+                  r"Sukumar \& Srivastava; Garg et al.\\(2022): $\psi_{\partial D}{=}0$, MC floor;\\Gao et al.\ (2023): FI-PINNs",
+                  gap=0.16)
+    _stream_label(xs_hist[9], y2, 8.15, False,
+                  r"Huang et al.; Wang et al.\ (2025)\\DONIS ($\nabla_x P_f{\to}0$);\\hard-BC Neural Splines",
+                  gap=0.16)
+
+    # ---- Stream 3: Optimal control, log-HJB & trace solvers (y = 3.35, starts 1967) ----
+    y3 = 3.35
     lines.append(
-        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (2.10,{y3 + 0.11:.2f}) {{Fleming (1977)\\Cole--Hopf exit HJB}};"
+        r"\node[anchor=west,align=left,inner sep=0.6pt,font=\fontsize{7.2}{8.2}\selectfont] at (0.18,4.90) "
+        r"{\textbf{Optimal control, log-HJB \& trace solvers}\\{\fontsize{6.25}{7.15}\selectfont (fixed single-query instance; global hard-BC sheets tie $\gamma_m|_{\partial D}=\pi_m$ across faces)}};"
     )
-    lines.append(
-        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (6.20,{y3 + 0.11:.2f}) {{N\"usken \& Richter (2021)\\variational HJB control}};"
-    )
-    lines.append(
-        rf"\node[anchor=south,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (8.98,{y3 + 0.11:.2f}) {{Hu et al.\ (2025)\\Score-PINN; Gao (2025)}};"
-    )
-    lines.append(
-        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (4.85,{y3 - 0.11:.2f}) {{Todorov (2009)\\LSE control composition}};"
-    )
-    lines.append(
-        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (7.70,{y3 - 0.11:.2f}) {{Du et al.\ (2024): Doob\\Shi et al.\ (2024): STDE}};"
-    )
-    lines.append(
-        rf"\node[anchor=north,align=center,inner sep=0.6pt,font=\fontsize{{6.7}}{{7.7}}\selectfont] at (10.22,{y3 - 0.11:.2f}) {{Hammar et al.\ (2026)\\Le et al.\ (2026)}};"
-    )
+    lines.append(rf"\draw[black,line width=0.58pt] ({xs_hist[1]:.2f},{y3:.2f}) -- ({xs_hist[10]:.2f},{y3:.2f});")
+    for idx in (1, 2, 4, 6, 7, 8, 9, 10):
+        lines.append(_open_dot(xs_hist[idx], y3))
+
+    # Above: 4 nodes with compact text (zero pairwise overlap, ends <= 9.65)
+    _stream_label(xs_hist[1], y3, 0.18, True,
+                  r"Varadhan (1967)\\$-2\varepsilon t\log P \to d_{\partial D}^2$\\[0.6pt](singular $t{\to}0^+$ corner)",
+                  anch_x="west")
+    _stream_label(xs_hist[4], y3, 3.30, True,
+                  r"Dupuis \& Wang (2007);\\Todorov (2009): caustics;\\$\sum_m e^{-V_m/\varepsilon}$ LSE sum")
+    _stream_label(xs_hist[7], y3, 5.82, True,
+                  r"Zhang et al.\ (2022);\\Ben Hammouda et al.\ (2023):\\Koopman tilt, SOC-IS")
+    _stream_label(xs_hist[9], y3, 8.38, True,
+                  r"Hu et al.\ (2025); Gao (2025)\\unbounded Score-PINN;\\spectral CE $\varepsilon$ gap")
+
+    # Below: 4 nodes with compact text (zero pairwise overlap)
+    _stream_label(xs_hist[2], y3, 0.18, False,
+                  r"Fleming (1977); Fleming\\\& Soner (2006): exit HJB\\(wall error $\sim e^{\delta/\varepsilon}$)",
+                  anch_x="west")
+    _stream_label(xs_hist[6], y3, 3.68, False,
+                  r"Darbon et al.\ (2020); N\"usken\\\& Richter (2021): $\varepsilon{=}0$ LSE;\\1-query VarGrad (collapse)")
+    _stream_label(xs_hist[8], y3, 6.26, False,
+                  r"Du et al.; Hartmann \& Richter;\\Shi et al.\ (2024): Doob, IS\\bounds, STDE ($+\sigma_{\mathrm{tr}}^2$)")
+    _stream_label(xs_hist[10], y3, 9.04, False,
+                  r"Hammar et al.; Ben Hammouda\\et al.; Le et al.\ (2026): Doob,\\TT-IS, L\'evy-FP NO")
 
     # ---- Smooth convergence into single slate-navy dot (This work) ----
-    x_hub, y_hub = 10.95, 3.95
+    x_hub, y_hub = 10.22, 6.68
     lines.append(
-        rf"\draw[black,line width=0.60pt] (10.15,{y1:.2f}) .. controls (10.88,{y1:.2f}) and (10.82,{y_hub:.2f}) .. ({x_hub:.2f},{y_hub:.2f});"
+        rf"\draw[black,line width=0.60pt] ({xs_hist[10]:.2f},{y1:.2f}) .. controls (10.04,{y1:.2f}) and (10.04,{y_hub:.2f}) .. ({x_hub:.2f},{y_hub:.2f});"
     )
-    lines.append(rf"\draw[black,line width=0.60pt] (10.15,{y2:.2f}) -- ({x_hub:.2f},{y_hub:.2f});")
+    lines.append(rf"\draw[black,line width=0.60pt] ({xs_hist[10]:.2f},{y2:.2f}) -- (9.96,{y2:.2f}) .. controls (10.06,{y2:.2f}) and (10.06,{y_hub:.2f}) .. ({x_hub:.2f},{y_hub:.2f});")
     lines.append(
-        rf"\draw[black,line width=0.60pt] (10.15,{y3:.2f}) .. controls (10.88,{y3:.2f}) and (10.82,{y_hub:.2f}) .. ({x_hub:.2f},{y_hub:.2f});"
+        rf"\draw[black,line width=0.60pt] ({xs_hist[10]:.2f},{y3:.2f}) .. controls (10.04,{y3:.2f}) and (10.04,{y_hub:.2f}) .. ({x_hub:.2f},{y_hub:.2f});"
     )
     lines.append(rf"\fill[mteal] ({x_hub:.2f},{y_hub:.2f}) circle (0.090cm);")
 
     lines.append(
-        rf"\node[anchor=west,align=left,inner sep=0.6pt,font=\fontsize{{6.25}}{{7.9}}\selectfont] at (11.12,{y_hub:.2f}) "
-        r"{\textbf{LD-PI-DeepONet (-CR)}\\Cole--Hopf $(\theta,\varepsilon,T)$ op.\\hard BC, IG short-time\\face $\chi_k$, $\mathcal{O}(K)$ STDE\\Mode~A \& Mode~B IS};"
+        rf"\node[anchor=west,align=left,inner sep=0.6pt,text width=3.26cm,font=\fontsize{{5.9}}{{7.15}}\selectfont] at (10.36,{y_hub:.2f}) "
+        r"{\textbf{LD-PI-DeepONet \& -CR} {\fontsize{5.65}{6.5}\selectfont (this work)}\\"
+        r"Amortized $\hat{V}_\Phi(x,t;\boldsymbol{\xi})$, $\boldsymbol{\xi}{=}(\theta,\varepsilon,T)$\\[2.8pt]"
+        r"\textbf{(i) Hard BC \& IG-IC} (Thm.~1): $\psi_{\partial D}{=}0$ gives $\delta_{\mathrm{BC}}{\equiv}0$; reflected $V_{\mathrm{IG}}(x,t_{\min})$ closes 3-term KL bounds.\\[2.4pt]"
+        r"\textbf{(ii) Exit-face -CR} (Prop.~1, Cor.~2.1): $\hat{P}_{f,k}{=}\chi_k e^{-W_k/\varepsilon}$ cancels $\chi_k^{-1}$ and lifts $\chi^2$ floor; outputs $\gamma_k, \hat{f}_{\tau_D,k}$.\\[2.4pt]"
+        r"\textbf{(iii) Split trunk \& tube} (Alg.~1): monotone--Fourier gates + live $\mathcal{B}_{\mathrm{tube}}$ along $\tilde{f}{=}f{-}D_\Sigma\nabla_x\hat{V}_\Phi$.\\[2.4pt]"
+        r"\textbf{(iv) Split-Rademacher STDE} (Prop.~2): detached $K/2{+}K/2$ jets cut $+\sigma_{\mathrm{tr}}^2/K$ bias in $\mathcal{O}(K)$ sweeps.\\[2.4pt]"
+        r"\textbf{(v) Dual-mode} (Thm.~2): Mode~A sub-ms $\hat{P}_f$, $\hat{f}_{\tau_D}{=}\partial_t\hat{P}_f$, $\gamma_k$; Mode~B unbiased IS (Gobet/Verlet).};"
     )
 
     # ---- Dashed outgoing branches to open future extensions ----
     future_items = [
-        (5.75, r"Nonlocal L\'evy jumps\\(integro-diff.\ HJB,\\jump Girsanov IS)"),
-        (3.95, r"3D meshes \& corners\\(R-function SDFs,\\adaptive stepping)"),
-        (2.15, r"Unstructured $d \gg 50$\\(learned collective\\coordinates)"),
+        (9.20, r"\textbf{Nonlocal L\'evy jumps}\\integro-diff.\ HJB,\\compensated jump\\Esscher / Girsanov IS"),
+        (6.68, r"\textbf{3D CAD \& corners}\\neural / R-function\\SDFs, adaptive steps\\\& local-time bounds"),
+        (4.15, r"\textbf{Unstructured $d \gg 50$}\\joint collective-coord.\\discovery \& continuous\\symmetry mixtures"),
     ]
-    x_fan = 13.78
-    lines.append(rf"\draw[black,densely dashed,line width=0.52pt] (13.56,{y_hub:.2f}) -- ({x_fan:.2f},{y_hub:.2f});")
+    x_fan = 13.88
+    lines.append(rf"\draw[black,densely dashed,line width=0.52pt] (13.68,{y_hub:.2f}) -- ({x_fan:.2f},{y_hub:.2f});")
     for fy, flbl in future_items:
         if abs(fy - y_hub) < 1e-3:
-            lines.append(rf"\draw[black,densely dashed,line width=0.52pt,-Latex] ({x_fan:.2f},{y_hub:.2f}) -- (14.08,{fy:.2f});")
+            lines.append(rf"\draw[black,densely dashed,line width=0.52pt,-Latex] ({x_fan:.2f},{y_hub:.2f}) -- (14.10,{fy:.2f});")
         else:
             lines.append(rf"\draw[black,densely dashed,line width=0.52pt] ({x_fan:.2f},{y_hub:.2f}) -- ({x_fan:.2f},{fy:.2f});")
-            lines.append(rf"\draw[black,densely dashed,line width=0.52pt,-Latex] ({x_fan:.2f},{fy:.2f}) -- (14.08,{fy:.2f});")
-        lines.append(_open_dot(14.17, fy))
+            lines.append(rf"\draw[black,densely dashed,line width=0.52pt,-Latex] ({x_fan:.2f},{fy:.2f}) -- (14.10,{fy:.2f});")
+        lines.append(_open_dot(14.19, fy))
         lines.append(
-            rf"\node[anchor=west,align=left,inner sep=0.6pt,font=\fontsize{{6.25}}{{7.7}}\selectfont] at (14.31,{fy:.2f}) "
+            rf"\node[anchor=west,align=left,inner sep=0.5pt,text width=2.02cm,font=\fontsize{{5.85}}{{6.75}}\selectfont] at (14.32,{fy:.2f}) "
             rf"{{{flbl}}};"
         )
 
