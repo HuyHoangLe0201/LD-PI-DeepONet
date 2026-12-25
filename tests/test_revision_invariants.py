@@ -175,6 +175,8 @@ def test_public_library_exports_and_b5_preset() -> None:
         "ChannelResolvedB5Operator",
         "ChannelResolvedSlabOperator",
         "adaptive_self_certify_decision",
+        "compute_mode_b_second_moment_summary",
+        "compute_multiface_mode_b_summary",
         "compute_pathwise_summary",
         "make_heterogeneous_multichannel_problem",
     ]:
@@ -438,5 +440,74 @@ def test_proposition2_split_stde_unbiasedness_and_offdiag_variance_law() -> None
     # Unsplit K = 2 bias == sigma_tr^2 / K
     unsplit_bias = float(np.mean(half_vals * half_vals)) - r_exact * r_exact
     assert abs(unsplit_bias - sigma_tr2 / 2.0) < 1e-12
+
+
+def test_corollary2_1_multiface_channel_allocation_and_chi2_floor() -> None:
+    """Verify Corollary 2.1 exact channel decomposition, chi-square floor, and starvation penalty."""
+    from src.pathwise_bounds import compute_multiface_mode_b_summary
+
+    rng = np.random.default_rng(2027)
+    n = 3000
+    eps = 0.09
+    v0 = 0.85
+
+    # 1. General F = 3 heterogeneous faces with within-face residual dispersion
+    probs = np.array([0.45, 0.25, 0.12, 0.18])  # miss=-1, face 0, 1, 2
+    faces = rng.choice(np.array([-1, 0, 1, 2]), size=n, p=probs)
+    e_hit = np.zeros(n, dtype=np.float64)
+    for k, (mu, sd) in enumerate([(0.10, 0.25), (-0.30, 0.40), (0.55, 0.20)]):
+        m = faces == k
+        e_hit[m] = rng.normal(mu, sd, size=int(np.sum(m)))
+
+    s = compute_multiface_mode_b_summary(faces, e_hit, v0, eps, n_faces=3)
+    assert abs(s["m2_total_direct"] - s["m2_total_decomposed"]) < 1e-12
+    for k in range(3):
+        assert s["m2_face_k"][k] >= 1.0 / s["p_hit_k"][k] - 1e-12
+    assert s["m2_total_direct"] >= s["floor_chi2"] - 1e-12
+    assert s["floor_chi2"] >= s["floor_inv_phit"] - 1e-12
+    assert s["ess_frac"] <= s["ess_ceiling_chi2"] + 1e-12
+    assert s["ess_ceiling_chi2"] <= s["ess_ceiling_phit"] + 1e-12
+
+    # 2. Constant within-face error (D_k == 1) hits exact (1 + chi^2) / p_hit equality
+    faces2 = np.array([0] * 990 + [1] * 10 + [-1] * 1000, dtype=np.int64)
+    # Choose log-weights so empirical P_{f,1} == P_{f,2} (gamma* = (0.5, 0.5)) while q = (0.99, 0.01)
+    e_starve = np.zeros_like(faces2, dtype=np.float64)
+    e_starve[faces2 == 0] = math.log(0.5 / 0.99)
+    e_starve[faces2 == 1] = math.log(0.5 / 0.01)
+    st = compute_multiface_mode_b_summary(faces2, e_starve, v0, eps, n_faces=2)
+    assert np.allclose(st["disp_k"], 1.0, atol=1e-12)
+    assert np.allclose(st["gamma_k"], [0.5, 0.5], atol=1e-12)
+    assert abs(st["m2_total_direct"] - st["floor_chi2"]) < 1e-12
+    # Starvation inflates relative second moment > 25 / p_hit (ESS < 4% * p_hit)
+    assert st["m2_total_direct"] > 25.0 / st["p_hit"]
+    assert st["ess_frac"] < 0.04 * st["p_hit"]
+
+    # 3. Matched allocation q_k == gamma_k* with D_k == 1 attains exact 1 / p_hit floor
+    faces_opt = np.array([0] * 500 + [1] * 500 + [-1] * 1000, dtype=np.int64)
+    s_opt = compute_multiface_mode_b_summary(faces_opt, np.zeros_like(faces_opt, dtype=np.float64), v0, eps, n_faces=2)
+    assert abs(s_opt["chi2_alloc"]) < 1e-12
+    assert abs(s_opt["m2_total_direct"] - 1.0 / s_opt["p_hit"]) < 1e-12
+    assert abs(s_opt["ess_frac"] - s_opt["p_hit"]) < 1e-12
+
+    # 4. Extreme underflow (log_p0 < -745) preserves exact log-space invariants
+    s_uf = compute_multiface_mode_b_summary(
+        np.array([0, 0, 1, 1, -1, -1], dtype=np.int64),
+        np.array([0.1, 0.2, 0.3, 0.4, 0.0, 0.0], dtype=np.float64),
+        v_hat_x0=50.0,
+        eps=0.03,
+        n_faces=2,
+    )
+    assert np.isfinite(s_uf["gamma_sample_k"]).all()
+    assert abs(float(np.sum(s_uf["gamma_sample_k"])) - 1.0) < 1e-12
+    assert abs(s_uf["m2_total_direct"] - s_uf["m2_total_decomposed"]) < 1e-12
+    assert s_uf["ess_frac"] <= s_uf["ess_ceiling_chi2"] + 1e-12
+
+    # 5. Non-finite gamma_true is rejected
+    import pytest
+
+    with pytest.raises(ValueError, match="finite"):
+        compute_multiface_mode_b_summary(
+            faces_opt, np.zeros_like(faces_opt, dtype=np.float64), v0, eps, n_faces=2, gamma_true=np.array([np.nan, np.nan])
+        )
 
 

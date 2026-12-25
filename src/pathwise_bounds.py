@@ -388,3 +388,139 @@ def compute_mode_b_second_moment_summary(
         "ub_jensen_centered": ub_jensen_centered,
         "ub_kantorovich": ub_kantorovich,
     }
+
+
+def compute_multiface_mode_b_summary(
+    face_idx: np.ndarray,
+    e_hit_vals: np.ndarray,
+    v_hat_x0: float,
+    eps: float,
+    n_faces: int,
+    gamma_true: np.ndarray | None = None,
+) -> dict[str, Any]:
+    """Compute Corollary 2.1 multi-face channel-allocation variance decomposition and chi-square floor.
+
+    ``face_idx`` holds ``-1`` for non-exiting trajectories ({tau_D > T}) and ``0, ..., n_faces - 1``
+    for exits through disjoint open faces dD_{k+1}^o. When ``gamma_true`` is omitted, the empirical
+    branching shares ``gamma_hat_k = P_{f,hat,k} / sum_j P_{f,hat,j}`` are used so the sample
+    second-moment decomposition matches identically.
+    """
+    if eps <= 0.0:
+        raise ValueError("eps must be strictly positive.")
+    if n_faces < 2:
+        raise ValueError("n_faces must be at least 2.")
+
+    faces = np.asarray(face_idx, dtype=np.int64)
+    e_all = np.asarray(e_hit_vals, dtype=np.float64)
+    n = len(faces)
+    if n == 0 or len(e_all) != n:
+        raise ValueError("face_idx and e_hit_vals must be non-empty and have matching lengths.")
+    if np.any(faces < -1) or np.any(faces >= n_faces):
+        raise ValueError(f"face_idx entries must lie in {{-1, 0, ..., {n_faces - 1}}}.")
+
+    hit = faces >= 0
+    p_hit_k = np.array([float(np.mean(faces == k)) for k in range(n_faces)], dtype=np.float64)
+    p_hit = float(np.sum(p_hit_k))
+    if p_hit <= 0.0:
+        return {
+            "p_hit": 0.0,
+            "p_hit_k": p_hit_k,
+            "q_k": np.zeros(n_faces, dtype=np.float64),
+            "gamma_k": np.zeros(n_faces, dtype=np.float64),
+            "pf_hat_k": np.zeros(n_faces, dtype=np.float64),
+            "disp_k": np.full(n_faces, float("inf"), dtype=np.float64),
+            "m2_face_k": np.full(n_faces, float("inf"), dtype=np.float64),
+            "m2_total_direct": float("inf"),
+            "m2_total_decomposed": float("inf"),
+            "chi2_alloc": float("inf"),
+            "floor_inv_phit": float("inf"),
+            "floor_chi2": float("inf"),
+            "ess_frac": 0.0,
+            "ess_ceiling_chi2": 0.0,
+            "ess_ceiling_phit": 0.0,
+        }
+
+    q_k = p_hit_k / p_hit
+    log_p0 = -float(v_hat_x0) / float(eps)
+
+    pf_hat_k = np.zeros(n_faces, dtype=np.float64)
+    log_pf_k_arr = np.full(n_faces, -float("inf"), dtype=np.float64)
+    disp_k = np.ones(n_faces, dtype=np.float64)
+    m2_face_k = np.full(n_faces, float("inf"), dtype=np.float64)
+    log_y_hit = log_p0 + e_all[hit]
+
+    for k in range(n_faces):
+        mask_k = faces == k
+        n_k = int(np.sum(mask_k))
+        if n_k == 0:
+            disp_k[k] = float("nan")
+            continue
+        e_k = e_all[mask_k]
+        log_m1 = float(logsumexp(e_k) - math.log(n_k))
+        log_m2 = float(logsumexp(2.0 * e_k) - math.log(n_k))
+        disp_k[k] = float(math.exp(min(log_m2 - 2.0 * log_m1, 700.0)))
+        log_pf_k = log_p0 + log_m1 + math.log(p_hit_k[k])
+        log_pf_k_arr[k] = log_pf_k
+        pf_hat_k[k] = float(math.exp(min(log_pf_k, 700.0))) if log_pf_k > -745.0 else 0.0
+        m2_face_k[k] = disp_k[k] / p_hit_k[k]
+
+    log_pf_tot = float(logsumexp(log_pf_k_arr))
+    gamma_sample = np.where(np.isfinite(log_pf_k_arr), np.exp(log_pf_k_arr - log_pf_tot), 0.0)
+    if gamma_true is not None:
+        gamma_k = np.asarray(gamma_true, dtype=np.float64)
+        if (
+            gamma_k.shape != (n_faces,)
+            or not np.all(np.isfinite(gamma_k))
+            or np.any(gamma_k < 0.0)
+            or abs(float(np.sum(gamma_k)) - 1.0) > 1e-6
+        ):
+            raise ValueError("gamma_true must be a finite probability vector of length n_faces.")
+    else:
+        gamma_k = gamma_sample
+
+    # Direct total relative second moment from Y = sum_k Y_k
+    log_ey = float(logsumexp(log_y_hit) - math.log(n))
+    log_ey2 = float(logsumexp(2.0 * log_y_hit) - math.log(n))
+    m2_total_direct = float(math.exp(min(log_ey2 - 2.0 * log_ey, 700.0)))
+
+    # Exact channel decomposition sum_{k: gamma_k > 0} (gamma_k^2 / p_hit_k) * D_k
+    m2_total_decomposed = 0.0
+    chi2_alloc = 0.0
+    for k in range(n_faces):
+        gk = float(gamma_k[k])
+        qk = float(q_k[k])
+        pk = float(p_hit_k[k])
+        if gk > 0.0:
+            if pk <= 0.0:
+                m2_total_decomposed = float("inf")
+                chi2_alloc = float("inf")
+            else:
+                if math.isfinite(m2_total_decomposed):
+                    m2_total_decomposed += (gk * gk / pk) * float(disp_k[k])
+                if math.isfinite(chi2_alloc):
+                    chi2_alloc += ((gk - qk) ** 2) / qk
+        elif qk > 0.0 and math.isfinite(chi2_alloc):
+            chi2_alloc += ((gk - qk) ** 2) / qk
+
+    floor_inv_phit = 1.0 / p_hit
+    floor_chi2 = (1.0 + chi2_alloc) / p_hit if math.isfinite(chi2_alloc) else float("inf")
+    ess_ceiling_chi2 = p_hit / (1.0 + chi2_alloc) if math.isfinite(chi2_alloc) else 0.0
+
+    return {
+        "p_hit": p_hit,
+        "p_hit_k": p_hit_k,
+        "q_k": q_k,
+        "gamma_k": gamma_k,
+        "gamma_sample_k": gamma_sample,
+        "pf_hat_k": pf_hat_k,
+        "disp_k": disp_k,
+        "m2_face_k": m2_face_k,
+        "m2_total_direct": m2_total_direct,
+        "m2_total_decomposed": m2_total_decomposed,
+        "chi2_alloc": chi2_alloc,
+        "floor_inv_phit": floor_inv_phit,
+        "floor_chi2": floor_chi2,
+        "ess_frac": 1.0 / max(m2_total_direct, 1e-300),
+        "ess_ceiling_chi2": ess_ceiling_chi2,
+        "ess_ceiling_phit": p_hit,
+    }

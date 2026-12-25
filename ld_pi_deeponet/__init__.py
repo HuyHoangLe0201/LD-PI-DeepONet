@@ -18,6 +18,7 @@ from src.channel_resolved import ChannelResolvedB5Operator, ChannelResolvedSlabO
 from src.pathwise_bounds import (
     adaptive_self_certify_decision,
     compute_mode_b_second_moment_summary,
+    compute_multiface_mode_b_summary,
     compute_pathwise_summary,
 )
 
@@ -39,6 +40,7 @@ __all__ = [
     "certify_importance_sampling",
     "compute_general_hjb_loss",
     "compute_mode_b_second_moment_summary",
+    "compute_multiface_mode_b_summary",
     "compute_pathwise_summary",
     "inverse_gaussian_ic",
     "make_coupled_ring_problem",
