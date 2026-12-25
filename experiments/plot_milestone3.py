@@ -589,6 +589,16 @@ def _make_fpft_and_breakeven_figure(plot_data: np.lib.npyio.NpzFile, metrics: di
     p_true = float(plot_data["conv_pf_pde"][0]) * 1e5
     p_sus = float(plot_data["conv_pf_sus"][0]) * 1e5
     se_sus = float(plot_data["conv_se_sus"][0]) * 1e5
+    case2 = metrics["evaluation"]["rare_is_cases"][2]
+    vrf_e4 = float(case2["vrf"]) / 1e4
+    ess_pct = float(case2["ess_pct"])
+    b3_conv_p = out_dir.parent / "rev_b3_converged.json"
+    if b3_conv_p.exists():
+        b3c = json.loads(b3_conv_p.read_text(encoding="utf-8"))
+        pf_adi = float(b3c["r_pf_new_adi480"][2])
+        p_true = pf_adi * 1e5
+        se_500 = float(case2["se_is"])
+        vrf_e4 = (pf_adi * (1.0 - pf_adi) / (500.0 * se_500 * se_500)) / 1e4
     idx_ins = np.unique(np.geomspace(20, len(rm), num=64, dtype=int)) - 1
     ns_i = ns[idx_ins]
     rm_i = rm[idx_ins]
@@ -601,9 +611,6 @@ def _make_fpft_and_breakeven_figure(plot_data: np.lib.npyio.NpzFile, metrics: di
     )
     ins_ymin = min(float(np.min(lo_i)), p_sus - se_sus) * 0.96
     ins_ymax = max(p_true, p_sus + se_sus) * 1.03
-    case2 = metrics["evaluation"]["rare_is_cases"][2]
-    vrf_e4 = float(case2["vrf"]) / 1e4
-    ess_pct = float(case2["ess_pct"])
 
     body = r"""
 \definecolor{mrose}{HTML}{555555}
@@ -777,8 +784,8 @@ def _make_fpft_and_breakeven_figure(plot_data: np.lib.npyio.NpzFile, metrics: di
         "@Y_SUS_290_HI@": f"{y_sus_290 * 0.96:.2f}",
         "@Y_MID_290@": f"{0.52 * (y_surr_290 + y_sus_290):.2f}",
         "@SP_300@": f"{sp_300:.1f}",
-        "@VRF_E4@": f"{vrf_e4:.1f}",
-        "@ESS_PCT@": f"{ess_pct:.0f}",
+        "@VRF_E4@": f"{vrf_e4:.2f}",
+        "@ESS_PCT@": f"{ess_pct:.1f}",
         "@INS_YMIN@": f"{ins_ymin:.4f}",
         "@INS_YMAX@": f"{ins_ymax:.4f}",
         "@SUS_BAND_LO@": f"{p_sus - se_sus:.4f}",

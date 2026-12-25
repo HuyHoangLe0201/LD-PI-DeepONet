@@ -102,8 +102,11 @@ def _corner_partition_and_dist(
     d1 = torch.clamp(b_th - s1, min=0.0)
     d2 = torch.clamp(b_th - s2, min=0.0)
     if power == 1:
-        den = torch.clamp(d1 + d2, min=1e-8)
-        return [d1, d2], [d2 / den, d1 / den]
+        raw_sum = d1 + d2
+        den = torch.clamp(raw_sum, min=1e-8)
+        chi1 = torch.where(raw_sum >= 1e-8, d2 / den, torch.full_like(d2, 0.5))
+        chi2 = 1.0 - chi1
+        return [d1, d2], [chi1, chi2]
     d1p, d2p = d1 * d1, d2 * d2
     den = torch.clamp(d1p + d2p, min=1e-12)
     return [d1, d2], [d2p / den, d1p / den]
@@ -447,8 +450,10 @@ class ChannelResolvedB5Operator(nn.Module):
         w1 = d1 * F.softplus(g_m[:, 0:1] + s0_1)
         w2 = d2 * F.softplus(g_m[:, 1:2] + s0_2)
 
-        den = torch.clamp(d1 + d2, min=1e-8)
-        chi1, chi2 = d2 / den, d1 / den
+        raw_sum = d1 + d2
+        den = torch.clamp(raw_sum, min=1e-8)
+        chi1 = torch.where(raw_sum >= 1e-8, d2 / den, torch.full_like(d2, 0.5))
+        chi2 = 1.0 - chi1
         log_e1, log_e2 = -w1 / eps, -w2 / eps
         shift = torch.maximum(log_e1, log_e2)
         e1 = chi1 * torch.exp(log_e1 - shift)
@@ -533,8 +538,10 @@ class ChannelResolvedB5Operator(nn.Module):
         w1, wt1, gw1, tr1, ta1, tb1 = _face_ops(0, d1, u1_v, True)
         w2, wt2, gw2, tr2, ta2, tb2 = _face_ops(1, d2, u2_v, False)
         eps = torch.clamp(xi[:, 2:3], min=1e-6)
-        den = torch.clamp(d1 + d2, min=1e-8)
-        chi1, chi2 = d2 / den, d1 / den
+        raw_sum = d1 + d2
+        den = torch.clamp(raw_sum, min=1e-8)
+        chi1 = torch.where(raw_sum >= 1e-8, d2 / den, torch.full_like(d2, 0.5))
+        chi2 = 1.0 - chi1
         log_e1, log_e2 = -w1 / eps, -w2 / eps
         shift = torch.maximum(log_e1, log_e2)
         e1 = chi1 * torch.exp(log_e1 - shift)

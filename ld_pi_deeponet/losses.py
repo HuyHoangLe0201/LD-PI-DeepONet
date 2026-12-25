@@ -161,7 +161,7 @@ def compute_general_hjb_loss(
         )
     )
     scale_det = 1.0 + 0.03 * act_ratio + 0.02 * t_req.detach() * (torch.abs(vt_comb.detach()) / eps_norm)
-    w_act = 1.0 / (1.0 + torch.relu(act_ratio - 24.0).pow(2) / 64.0)
+    w_act = 1.0 / (1.0 + torch.relu(act_ratio - 28.0).pow(2) / 64.0)
     r_ref = adv_comb.detach() / (eps_norm * scale_det)
     inv_huber = torch.rsqrt(1.0 + float(c_r) * r_ref * r_ref)
     w_det_sq = w_act * (w_t / scale_det).pow(2) * inv_huber

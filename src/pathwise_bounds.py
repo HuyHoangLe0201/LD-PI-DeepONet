@@ -300,6 +300,16 @@ def adaptive_self_certify_decision(
     bound_lb: float,
     bound_ub: float,
     tau_nats: float = 0.23,  # ~0.10 decade
+    *,
+    require_unshifted: bool = False,
 ) -> bool:
-    """Return True if Mode A is self-certified (interval width <= tau), False to trigger Mode B."""
+    """Return True if Mode A is self-certified under the KL bounds, False to trigger Mode B.
+
+    When ``require_unshifted=False`` (default), checks the interval width ``bound_ub - bound_lb <= tau_nats``
+    certifying the KL-shifted interval ``[log P_hat + LB, log P_hat + UB]``.
+    When ``require_unshifted=True``, checks ``max(|bound_lb|, |bound_ub|) <= tau_nats`` to certify
+    uncorrected Mode A ``log P_hat`` directly (rejecting constant-shift offsets ``V_hat = V + c``).
+    """
+    if require_unshifted:
+        return max(abs(bound_lb), abs(bound_ub)) <= tau_nats
     return (bound_ub - bound_lb) <= tau_nats

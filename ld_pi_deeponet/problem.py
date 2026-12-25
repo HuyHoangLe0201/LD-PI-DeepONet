@@ -275,7 +275,7 @@ def make_duffing_2d_problem(
     def _norm(xi: torch.Tensor) -> torch.Tensor:
         zeta = (xi[:, 0:1] - 0.265) / 0.085
         beta = (xi[:, 1:2] - 0.275) / 0.175
-        log_eps = (torch.log(torch.clamp(xi[:, 2:3], min=1e-4)) - (-2.74)) / 0.62
+        log_eps = (torch.log(torch.clamp(xi[:, 2:3], min=1e-4)) - (-2.75)) / 0.65
         r_max = (xi[:, 3:4] - 1.175) / 0.125
         return torch.cat([zeta, beta, log_eps, r_max], dim=-1)
 
@@ -342,7 +342,7 @@ def make_rul_2d_problem(
     def _norm(xi: torch.Tensor) -> torch.Tensor:
         c_val = (xi[:, 0:1] - 0.105) / 0.025
         kappa = (xi[:, 1:2] - 1.50) / 0.30
-        log_eps = (torch.log(torch.clamp(xi[:, 2:3], min=1e-4)) - (-3.14)) / 0.68
+        log_eps = (torch.log(torch.clamp(xi[:, 2:3], min=1e-4)) - (-3.15)) / 0.65
         l_fail = (xi[:, 3:4] - 1.18) / 0.10
         return torch.cat([c_val, kappa, log_eps, l_fail], dim=-1)
 

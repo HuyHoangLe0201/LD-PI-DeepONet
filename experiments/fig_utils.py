@@ -850,9 +850,9 @@ def render_tail_accuracy_tikz(
     # Build top shared legend entries (2 rows) with proportional per-row spacing
     n_items = len(series_specs)
     ncol = 7 if n_items > 12 else 6
-    x_left_leg, x_right_leg = (0.08, 16.44) if ncol == 7 else (0.14, 16.36)
+    x_left_leg, x_right_leg = (0.30, 16.20) if ncol == 7 else (0.14, 16.36)
     leg_font = r"\fontsize{5.6}{6.5}\selectfont" if ncol == 7 else r"\fontsize{5.9}{6.8}\selectfont"
-    char_w = 0.105 if ncol == 7 else 0.110
+    char_w = 0.099 if ncol == 7 else 0.110
     leg_cmds: list[str] = []
     rows_idx = [
         list(range(0, min(ncol, n_items))),
@@ -866,7 +866,7 @@ def render_tail_accuracy_tikz(
         est_widths = [0.40 + char_w * len(series_specs[i][2]) for i in idxs]
         total_est = sum(est_widths)
         n_gaps = max(1, len(idxs) - 1)
-        gap = min(0.80, max(0.28, (avail_w - total_est) / n_gaps))
+        gap = min(0.60 if ncol == 7 else 0.80, max(0.18 if ncol == 7 else 0.28, (avail_w - total_est) / n_gaps))
         row_span = total_est + gap * (len(idxs) - 1)
         xc = x_left_leg + 0.5 * (avail_w - row_span)
         for pos_i, idx_m in enumerate(idxs):
@@ -953,19 +953,39 @@ def render_tail_accuracy_tikz(
                 rf"\addplot[only marks,mark=*,mark size=1.45pt,mark options={{draw=white,fill={tcol},line width=0.35pt}},forget plot] coordinates {{({float(q50):.4f},{yy:.1f})}};"
             )
 
-    # Panel (b): Stratified tail LRE curves
+    # Panel (b): Stratified tail LRE curves (computed live from plot_data to stay synced with Fair-Parity & converged refs)
     bands = [
         ("lre_1e-6_1e-5", "$[10^{-6},10^{-5})$"),
         ("lre_1e-5_1e-4", "$[10^{-5},10^{-4})$"),
         ("lre_1e-4_1e-3", "$[10^{-4},10^{-3})$"),
         ("lre_1e-3_1e-1", "$[10^{-3},10^{-1}]$"),
     ]
+    band_masks = {
+        "lre_1e-6_1e-5": (p_true >= 1e-6) & (p_true < 1e-5),
+        "lre_1e-5_1e-4": (p_true >= 1e-5) & (p_true < 1e-4),
+        "lre_1e-4_1e-3": (p_true >= 1e-4) & (p_true < 1e-3),
+        "lre_1e-3_1e-1": (p_true >= 1e-3) & (p_true <= 1e-1),
+    }
+    p_true_clip = np.clip(p_true, 1e-12, 1.0)
+    log_true_clip = np.log10(p_true_clip)
     tail_sum = metrics["evaluation"]["tail_summary"]
+    live_tail_sum: dict[str, dict[str, float]] = {}
+    for np_key, mkey, _ in series_specs:
+        if np_key in plot_data:
+            p_hat_live = np.clip(np.asarray(plot_data[np_key], dtype=float), 1e-12, 1.0)
+            lre_live = np.abs(np.log10(p_hat_live) - log_true_clip)
+            live_tail_sum[mkey] = {
+                bk: float(np.mean(lre_live[bm])) if np.any(bm) else float("nan")
+                for bk, bm in band_masks.items()
+            }
+        elif mkey in tail_sum:
+            live_tail_sum[mkey] = {bk: float(tail_sum[mkey].get(bk, np.nan)) for bk, _ in bands}
+
     lre_cmds: list[str] = []
     for _, mkey, _ in series_specs:
-        if mkey not in tail_sum:
+        if mkey not in live_tail_sum:
             continue
-        vals = [max(float(tail_sum[mkey].get(bk, np.nan)), 1e-4) for bk, _ in bands]
+        vals = [max(float(live_tail_sum[mkey].get(bk, np.nan)), 1e-4) for bk, _ in bands]
         coords = " ".join(f"({i},{v:.5f})" for i, v in enumerate(vals))
         tcol, lstyle, tmk, tfill, _ = tikz_styles[mkey]
         ms_lre = "2.15pt" if mkey == "ld_full" else "1.45pt"
@@ -981,21 +1001,24 @@ def render_tail_accuracy_tikz(
             rf"\addplot[{tcol},{lstyle},{mopt_str},forget plot] coordinates {{{coords}}};"
         )
 
-    ld_0 = float(tail_sum["ld_full"]["lre_1e-6_1e-5"])
+    ld_0 = float(live_tail_sum["ld_full"]["lre_1e-6_1e-5"])
     excluded = {"ld_full", "ld_warmup"} if exclude_warmup_from_best else {"ld_full"}
     best_bl_0 = min(
-        float(tail_sum[mkey]["lre_1e-6_1e-5"])
+        float(live_tail_sum[mkey]["lre_1e-6_1e-5"])
         for _, mkey, _ in series_specs
-        if mkey not in excluded and mkey in tail_sum
+        if mkey not in excluded and mkey in live_tail_sum
     )
-    ratio_str = f"{best_bl_0 / ld_0:.1f}"
-    if ratio_style == "callout":
+    ratio_val = best_bl_0 / ld_0
+    ratio_str = f"{ratio_val:.1f}"
+    if ratio_style == "callout" or ratio_val < 1.8:
+        y_box_call = 0.138 if ratio_style == "callout" else max(best_bl_0 * 2.2, 0.082)
+        x_box_call = 0.46 if ratio_style == "callout" else 0.34
         ratio_in_axis_tex = (
-            rf"\coordinate (rboxpt) at (axis cs:0.46,0.138);"
-            rf"\coordinate (rarrpt) at (axis cs:0.06,{ld_0 * 1.16:.5f});"
+            rf"\coordinate (rboxpt) at (axis cs:{x_box_call:.2f},{y_box_call:.4f});"
+            rf"\coordinate (rarrpt) at (axis cs:0.06,{ld_0 * 1.12:.5f});"
         )
         ratio_post_axis_tex = (
-            rf"\node[draw=none,fill=white,fill opacity=0.88,text opacity=1,"
+            rf"\node[draw=none,fill=white,fill opacity=0.90,text opacity=1,"
             rf"align=center,inner sep=1.4pt,font=\fontsize{{6.0}}{{7.0}}\selectfont\bfseries,anchor=west] (rbox) "
             rf"at (rboxpt) {{{ratio_str}$\times$ lower}};"
             rf"\draw[->,>=Latex,black,line width=0.58pt] (rbox.south west) -- (rarrpt);"

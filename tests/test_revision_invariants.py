@@ -31,6 +31,8 @@ def test_pathwise_three_term_identity_and_bounds() -> None:
     assert c1["budget_abs_ic_on_miss"] > 5.0
     assert adaptive_self_certify_decision(0.1, 0.2, tau_nats=0.23) is True
     assert adaptive_self_certify_decision(0.1, 0.5, tau_nats=0.23) is False
+    assert adaptive_self_certify_decision(10.0, 10.1, tau_nats=0.23, require_unshifted=True) is False
+    assert adaptive_self_certify_decision(-0.04, 0.06, tau_nats=0.184, require_unshifted=True) is True
 
 
 def test_channel_resolved_singularity_free_residual_identity() -> None:
@@ -246,4 +248,33 @@ def test_channel_resolved_arrival_density_consistency() -> None:
         dp = float(p_k[-1] - p_k[0])
         integ = float(np.trapezoid(f_k, t_np))
         assert abs(integ - dp) / max(abs(dp), 1e-6) < 1e-3
+
+
+def test_b5_corner_partition_of_unity() -> None:
+    """At exact codimension-2 corner s1 = s2 = b_th, chi1 + chi2 == 1, V_hat == 0, and gamma1 == 0.5."""
+    from src.channel_resolved import ChannelResolvedB5Operator, _corner_partition_and_dist
+    from src.physics_b5_multichannel import B5MultiChannelDomain
+
+    dom = B5MultiChannelDomain(d=8)
+    op = ChannelResolvedB5Operator(dom).eval()
+    b_th = 1.15
+    xi = torch.tensor([[0.30, 0.02, 0.06, b_th]], dtype=torch.float32)
+    x_corner = torch.full((1, 8), b_th / math.sqrt(4.0), dtype=torch.float32)
+    t = torch.tensor([[1.0]], dtype=torch.float32)
+
+    s1 = x_corner[:, :4].sum(dim=-1, keepdim=True) / math.sqrt(4.0)
+    s2 = x_corner[:, 4:].sum(dim=-1, keepdim=True) / math.sqrt(4.0)
+    _, [chi1, chi2] = _corner_partition_and_dist(s1, s2, xi[:, 3:4], power=1)
+    assert abs(float((chi1 + chi2).item()) - 1.0) < 1e-7
+    assert abs(float(chi1.item()) - 0.5) < 1e-7
+
+    v_hat, w1, w2, gamma1 = op.forward_faces(xi, x_corner, t)
+    assert abs(float(w1.item())) < 1e-7 and abs(float(w2.item())) < 1e-7
+    assert abs(float(v_hat.item())) < 1e-7
+    assert abs(float(gamma1.item()) - 0.5) < 1e-7
+
+    jet = op.forward_jet_faces(xi, x_corner, t, trace_mode="exact")
+    assert abs(float(jet["v_hat"].item())) < 1e-7
+    assert abs(float((jet["chi1"] + jet["chi2"]).item()) - 1.0) < 1e-7
+    assert abs(float(jet["gamma1"].item()) - 0.5) < 1e-7
 

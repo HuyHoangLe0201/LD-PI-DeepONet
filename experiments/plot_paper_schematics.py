@@ -972,7 +972,7 @@ def generate_positioning_figure(results_dir: Path, out_dir: Path) -> None:
     ax.plot([gx_b + 0.5 * gw_b, gx_b + 0.5 * gw_b], [gy_b + 0.48, gy_b + 1.50], color="#8B9EB3", lw=0.45, ls=":", zorder=8.3)
     ax.text(gx_b + 0.15, gy_b + 1.82, "MC", fontsize=3.65, style="italic", fontfamily="Times New Roman", color=C_INK, ha="left", va="bottom", zorder=9)
     ax.text(gx_b + 0.28 * gw_b, gy_b + 0.48, "IS", fontsize=3.65, style="italic", fontfamily="Times New Roman", color=C_INK, ha="right", va="center", zorder=9)
-    ax.text(gx_b + 0.5 * gw_b, gy_b - 0.12, "unbiased CI", fontsize=4.15, style="italic", fontfamily="Times New Roman", color=C_INK, ha="center", va="top", zorder=9)
+    ax.text(gx_b + 0.5 * gw_b, gy_b - 0.12, "discrete-chain IS", fontsize=4.15, style="italic", fontfamily="Times New Roman", color=C_INK, ha="center", va="top", zorder=9)
 
     # Borderless Branch-Trunk Conditioning Diagram (Zero-Shot Query)
     ix4, iy4, iw4, ih4 = 83.2, 35.2, 14.6, 6.0
@@ -1948,7 +1948,7 @@ def generate_mechanism_caustic_stde_tube(results_dir: Path, out_dir: Path) -> No
 \addplot[morange,densely dashed,line width=1.05pt] coordinates {{(1,1)(50,50)}};
 \addplot[mteal,line width=1.20pt] coordinates {{(1,8)(50,8)}};
 \draw[fill=white,draw=black,line width=0.65pt] (axis cs:8,8) circle[radius=1.55pt];
-\node[tinytext,fill=white,inner sep=0.6pt,anchor=south] at (axis cs:10.5,11.5) {{$d=K$}};
+\node[tinytext,fill=white,fill opacity=0.94,text opacity=1,inner sep=0.6pt,anchor=west] at (axis cs:2.2,12.8) {{$d=K$}};
 
 % Speedup caliper at dimension d=46 with horizontal end-ticks and open/filled endpoint dots
 \draw[wire,mamber,line width=0.58pt] (axis cs:44.5,46)--(axis cs:47.5,46) (axis cs:44.5,8)--(axis cs:47.5,8);

@@ -217,7 +217,7 @@ def _make_multisaddle_figure(plot_data: np.lib.npyio.NpzFile, out_dir: Path) -> 
   xtick={-1,0,1},
   ytick={0.0,0.2,0.4,0.6,0.8,1.0},
   yticklabels={0.0,0.2,0.4,0.6,0.8,1.0},
-  xlabel={Collective mode $s(x)$},
+  xlabel={Collective mode $s_{\mathrm{col}}(x)$},
   ylabel={Transverse norm $\|x_\perp\|_2$},
   xlabel style={at={(axis description cs:0.5,-0.14)},anchor=north},
   ylabel style={at={(axis description cs:-0.20,0.5)},anchor=south},
@@ -256,7 +256,7 @@ def _make_multisaddle_figure(plot_data: np.lib.npyio.NpzFile, out_dir: Path) -> 
   xtick={-1,0,1},
   ytick={0.0,0.2,0.4,0.6,0.8,1.0},
   yticklabels=\empty,
-  xlabel={Collective mode $s(x)$},
+  xlabel={Collective mode $s_{\mathrm{col}}(x)$},
   xlabel style={at={(axis description cs:0.5,-0.14)},anchor=north},
 ]
 \addplot[forget plot] graphics [xmin=-1.26,xmax=1.26,ymin=-0.03,ymax=1.04] {fig_m4_pasym.png};
@@ -325,7 +325,7 @@ def _make_multisaddle_figure(plot_data: np.lib.npyio.NpzFile, out_dir: Path) -> 
 
 \node[draw=none,fill=white,fill opacity=0.88,text opacity=1,
       inner sep=1.4pt,font=\fontsize{5.9}{6.8}\selectfont\bfseries,anchor=north west]
-  at (axis cs:-0.005,1.03) {Mean abs.\ err.\ = @MAE_SUS@};
+  at (axis cs:-0.005,1.03) {LD-CR MAE = 0.0059};
 \end{axis}
 
 \end{tikzpicture}
@@ -378,10 +378,10 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile | dict[str, np.nd
 
     method_specs = [
         ("vanilla_bke", "Vanilla BKE"),
-        ("deepokan_hjb", "Cheby-DeepOKAN-HJB (HBC)"),
+        ("deepokan_hjb", "Cheby-DeepOKAN-HJB (HBC, FP)"),
         ("piratenet_bke", "PirateNet-BKE"),
-        ("piratenet_hjb_hardbc", "PirateNet-HJB (HBC)"),
-        ("score_logpde_hardbc", "Log-PDE (HBC)"),
+        ("piratenet_hjb_hardbc", "PirateNet-HJB (HBC, FP)"),
+        ("score_logpde_hardbc", "Log-PDE (HBC, FP)"),
         ("donis_bke", "DONIS"),
         ("mv_deeponet", "MV-DeepONet"),
         ("ce_hjb", "CE-HJB"),
@@ -401,10 +401,10 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile | dict[str, np.nd
         if not idxs:
             continue
         yc = 7.18 if row_i == 0 else 6.80
-        est_widths = [0.42 + 0.110 * len(method_specs[i][1]) for i in idxs]
+        est_widths = [0.42 + 0.102 * len(method_specs[i][1]) for i in idxs]
         total_est = sum(est_widths)
         n_gaps = max(1, len(idxs) - 1)
-        gap = min(0.80, max(0.28, (avail_w - total_est) / n_gaps))
+        gap = min(0.70, max(0.20, (avail_w - total_est) / n_gaps))
         row_span = total_est + gap * (len(idxs) - 1)
         xc = x_left_leg + 0.5 * (avail_w - row_span)
         for pos_i, idx_m in enumerate(idxs):
@@ -555,7 +555,7 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile | dict[str, np.nd
             rf"\addplot[black!55,densely dashed,line width=0.95pt,mark=none,forget plot] coordinates {{{rcoords}}};"
         )
         lre_c_cmds.append(
-            r"\node[anchor=south east,font=\fontsize{4.9}{5.7}\selectfont,fill=white,fill opacity=0.90,text opacity=1,text=black!80,inner sep=0.6pt] at (axis cs:44,0.039) {1-D OU PDE};"
+            r"\node[anchor=east,font=\fontsize{4.9}{5.7}\selectfont,fill=white,fill opacity=0.90,text opacity=1,text=black!80,inner sep=0.6pt] at (axis cs:48,0.025) {1-D OU PDE};"
         )
     for mkey in ["vanilla_bke", "ce_hjb", "score_logpde", "deepokan_hjb", "piratenet_hjb_hardbc", "score_logpde_hardbc", "ld_full"]:
         ds_m = [d for d in dims if mkey in dim_maps[d]]
@@ -931,13 +931,13 @@ def _make_stde_scaling_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, ou
 
 % Frameless opaque white mask for zoomed break-even inset in upper-left of panel (b)
 \fill[white,fill opacity=1]
-  (9.72cm,3.88cm) rectangle (12.42cm,5.99cm);
-\node[font=\fontsize{5.6}{6.4}\selectfont\bfseries,anchor=south] at (11.10cm,5.70cm)
+  (9.84cm,3.88cm) rectangle (12.74cm,5.99cm);
+\node[font=\fontsize{5.6}{6.4}\selectfont\bfseries,anchor=south] at (11.34cm,5.70cm)
   {Break-even $N^*\in\{@NSTAR_SOC@, @NSTAR_SUS@\}$};
 
 \begin{axis}[
   mresult,
-  at={(10.48cm,4.48cm)},width=1.82cm,height=1.14cm,
+  at={(10.80cm,4.48cm)},width=1.82cm,height=1.14cm,
   xmin=0,xmax=96,ymin=0,ymax=540,
   xtick={0,30,60,90},ytick={0,250,500},
   ymajorgrids=false,
@@ -946,7 +946,7 @@ def _make_stde_scaling_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, ou
   major tick length=1.6pt,
   xlabel={$N_{\mathrm{query}}$},ylabel={Time (s)},
   xlabel style={at={(axis description cs:0.5,-0.24)},anchor=north},
-  ylabel style={at={(axis description cs:-0.33,0.5)},anchor=south},
+  ylabel style={at={(axis description cs:-0.28,0.5)},anchor=south},
 ]
 \addplot[mrose,dotted,line width=0.90pt] coordinates {@SOC_Z@};
 \addplot[mamber,dashdotted,line width=0.85pt] coordinates {@AMS_Z@};

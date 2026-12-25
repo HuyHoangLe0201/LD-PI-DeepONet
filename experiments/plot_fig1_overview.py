@@ -82,6 +82,17 @@ def _load_b1_b4_tail_metrics(
         ms = json.load(f)["benchmarks"]
     fp_path = results_dir / "revision_fair_parity_3seed.json"
     fp_data = json.loads(fp_path.read_text(encoding="utf-8"))["benchmarks"] if fp_path.exists() else {}
+    conv_json_map = {
+        "b2": ("rev_b2_converged.json", "models_3seed"),
+        "b3": ("rev_b3_converged.json", "models_3seed"),
+        "b4": ("rev_b4_tight_neutral.json", "d8_3seed"),
+    }
+    conv_data: dict[str, dict[str, dict[str, float]]] = {}
+    for bk_c, (fn_c, key_c) in conv_json_map.items():
+        pc = results_dir / fn_c
+        if pc.exists():
+            raw_c = json.loads(pc.read_text(encoding="utf-8"))
+            conv_data[bk_c] = raw_c[key_c]["models"] if key_c == "d8_3seed" else raw_c[key_c]
 
     labels = {
         "b1": "B1 (1D Kramers)",
@@ -115,9 +126,20 @@ def _load_b1_b4_tail_metrics(
     for bk, lbl in labels.items():
         mth = ms[bk]["methods"]
         fp_mth = fp_data.get(bk, {}).get("methods", {})
+        cv_mth = conv_data.get(bk, {})
         row_out: dict[str, tuple[float, float]] = {}
         for short, full in keys.items():
-            if full in fp_mth and "lre_1e-6_1e-4" in fp_mth[full]:
+            fp_alt = full + "_FP"
+            if fp_alt in cv_mth:
+                row_out[short] = (float(cv_mth[fp_alt]["lre_tail_mean"]), float(cv_mth[fp_alt]["lre_tail_std"]))
+            elif full == "deepokan_hjb" and "cheby_deepokan_hjb_FP" in cv_mth:
+                row_out[short] = (
+                    float(cv_mth["cheby_deepokan_hjb_FP"]["lre_tail_mean"]),
+                    float(cv_mth["cheby_deepokan_hjb_FP"]["lre_tail_std"]),
+                )
+            elif full in cv_mth:
+                row_out[short] = (float(cv_mth[full]["lre_tail_mean"]), float(cv_mth[full]["lre_tail_std"]))
+            elif full in fp_mth and "lre_1e-6_1e-4" in fp_mth[full]:
                 row_out[short] = (
                     float(fp_mth[full]["lre_1e-6_1e-4"]["mean"]),
                     float(fp_mth[full]["lre_1e-6_1e-4"]["std"]),
@@ -2527,7 +2549,7 @@ def generate_fig2_empirical(
             seed_rows_tex.append(f"({sv:.6g},{yy + sy_off:.2f})")
 
         y_cm = 3.28 + ((yy - 0.45) / 4.10) * 3.02
-        bar_x0, bar_w, bar_h = 15.10, 1.18, 0.14
+        bar_x0, bar_w, bar_h = 14.88, 1.12, 0.14
         fill_w = bar_w * np.clip(ess_m / 100.0, 0.0, 1.0)
         ess_bars_tex.append(
             f"\\draw[black!22,densely dotted,line width=0.40pt] ({bar_x0:.3f},{y_cm:.3f}) -- ({bar_x0 + bar_w:.3f},{y_cm:.3f});\n"
@@ -2634,7 +2656,7 @@ def generate_fig2_empirical(
 % Exact BC node at dD & flat P_f callout (zero digits)
 \draw[fill=mamber,draw=mteal!70!black,line width=0.55pt] (axis cs:0,0) circle[radius=1.5pt];
 \draw[arr,mteal!70!black,line width=0.5pt] (axis cs:-0.28,0.07)--(axis cs:-0.03,0.01);
-\node[tinytext,anchor=east,inner sep=1pt] at (axis cs:-0.29,0.08) {{exact BC}};
+\node[tinytext,fill=white,fill opacity=0.92,text opacity=1.0,anchor=east,inner sep=1pt] at (axis cs:-0.26,0.08) {{exact BC}};
 \draw[arr,morange,line width=0.5pt] (axis cs:-1.05,0.12)--(axis cs:-1.05,0.016);
 \node[tinytext,anchor=south,inner sep=1pt] at (axis cs:-1.06,0.125) {{$P_f \ll \varepsilon$}};
 
@@ -2731,13 +2753,13 @@ def generate_fig2_empirical(
 
 % ==================== BOTTOM ROW (b) & (c) ====================
 \node[head] at (0.12,7.06) {{(b) Mode A: Regime separation in rare-tail operator space}};
-\node[head] at (8.54,7.06) {{(c) Mode B: Certified Doob--Girsanov IS}};
+\node[head] at (8.54,7.06) {{(c) Mode B: Discrete-Chain Doob--Girsanov IS}};
 
 % --- Panel (b): Mode A ---
 \begin{{axis}}[mresult,at={{(2.05cm,3.28cm)}},width=6.12cm,height=3.02cm,
   xmode=log,log basis x=10,xmin=0.0045,xmax=16.0,xtick={{0.01,0.1,1,10}},xticklabels={{$10^{{-2}}$,$10^{{-1}}$,$10^0$,$10^1$}},
   ymin=0.45,ymax=4.55,ytick={{1,2,3,4}},
-  yticklabels={{High-$d$ chain,Multi-channel,Hypoelliptic,Double-well}},
+  yticklabels={{Two-sided slab,Crack-load RUL,Hypoelliptic,Double-well}},
   xmajorgrids=false,ymajorgrids=false,
   xlabel={{Mode A: Tail $\mathrm{{LRE}}$ ($\downarrow$)}},
   xlabel style={{at={{(axis description cs:.5,-.16)}},anchor=north}},
@@ -2774,7 +2796,7 @@ x y ep em\\
 }}
 
 % --- Panel (c): Mode B ---
-\begin{{axis}}[mresult,at={{(8.58cm,3.28cm)}},width=5.82cm,height=3.02cm,
+\begin{{axis}}[mresult,at={{(8.58cm,3.28cm)}},width=5.64cm,height=3.02cm,
   xmode=log,log basis x=10,xmin=0.55,xmax=6e9,xtick={{1,1e3,1e6,1e9}},xticklabels={{$10^0$,$10^3$,$10^6$,$10^9$}},
   ymin=0.45,ymax=4.55,ytick={{1,2,3,4}},yticklabels={{}},
   xmajorgrids=false,ymajorgrids=false,
@@ -2798,11 +2820,11 @@ x y ep em\\
 \node[eq] at (11.64,2.14) {{$\mathrm{{VRF}}=\mathrm{{Var}}_{{\mathrm{{CMC}}}}/\mathrm{{Var}}_{{\tilde{{\mathbb{{P}}}}}},\quad\tilde{{f}}=f-D_\Sigma\nabla_x\hat{{V}}_\Phi$}};
 
 % --- Symbolic ESS Bar Column ---
-\node[tinytext,anchor=south,inner sep=1pt] at (15.69,6.36) {{\textbf{{\textit{{ESS}}}}}};
-\draw[wire,mgrey!80,line width=0.45pt] (15.10,3.42)--(15.10,6.12);
-\draw[wire,black!45,line width=0.45pt] (15.10,3.28)--(16.28,3.28) (15.10,3.28)--(15.10,3.21) (16.28,3.28)--(16.28,3.21);
-\node[font=\fontsize{{6.4}}{{7.8}}\selectfont,anchor=north,inner sep=1pt] at (15.10,3.18) {{$0\%$}};
-\node[font=\fontsize{{6.4}}{{7.8}}\selectfont,anchor=north,inner sep=1pt] at (16.28,3.18) {{$100\%$}};
+\node[tinytext,anchor=south,inner sep=1pt] at (15.44,6.36) {{\textbf{{\textit{{ESS}}}}}};
+\draw[wire,mgrey!80,line width=0.45pt] (14.88,3.42)--(14.88,6.12);
+\draw[wire,black!45,line width=0.45pt] (14.88,3.28)--(16.00,3.28) (14.88,3.28)--(14.88,3.21) (16.00,3.28)--(16.00,3.21);
+\node[font=\fontsize{{6.4}}{{7.8}}\selectfont,anchor=north,inner sep=1pt] at (14.88,3.18) {{$0\%$}};
+\node[font=\fontsize{{6.4}}{{7.8}}\selectfont,anchor=north,inner sep=1pt] at (16.00,3.18) {{$100\%$}};
 {ess_all_tex}
 
 % ==================== INLINE MARKER KEY & BOTTOM RULE (zero digits) ====================
