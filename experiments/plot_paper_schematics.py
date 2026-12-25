@@ -22,118 +22,118 @@ def _open_dot(cx: float, cy: float, r: float = 0.062) -> str:
 
 def generate_positioning_figure(results_dir: Path, out_dir: Path) -> None:
     """Generate an austere top-to-bottom chronological TikZ matrix-tree (zero boxes, zero Harvey balls)."""
-    h_cm = 17.30
+    h_cm = 18.05
     lines: list[str] = []
 
     # ---- Column x-geometry (total width = 16.51 cm) ----
-    x_ax = 2.66
-    x_s1, x_s2, x_s3 = 3.04, 7.56, 12.08
-    w_s1, w_s2, w_s3 = 4.04, 4.04, 4.18
+    x_ax = 2.44
+    x_s1, x_s2, x_s3 = 2.74, 7.38, 12.02
+    w_s1, w_s2, w_s3 = 4.22, 4.22, 4.16
 
     # ---- Top header band (booktabs-style single horizontal rule) ----
-    y_hdr = 17.20
-    y_rule = 16.16
+    y_hdr = 17.96
+    y_rule = 16.84
     lines.append(
-        rf"\node[anchor=north west,align=left,inner sep=0pt,text width=2.45cm] at (0.06,{y_hdr:.2f}) "
-        r"{{\fontsize{6.8}{7.8}\selectfont\textbf{Chronology}}\\[1.5pt]{\fontsize{5.95}{6.85}\selectfont Year \& scientific\\milestone}};"
+        rf"\node[anchor=north west,align=left,inner sep=0pt,text width=2.26cm] at (0.04,{y_hdr:.2f}) "
+        r"{{\fontsize{8.0}{9.1}\selectfont\textbf{Chronology}}\\[1.5pt]{\fontsize{6.85}{7.8}\selectfont Year \& guiding\\milestone}};"
     )
     lines.append(
-        rf"\node[anchor=north west,align=left,inner sep=0pt,text width=4.22cm] at ({x_s1:.2f},{y_hdr:.2f}) "
-        r"{{\fontsize{6.8}{7.8}\selectfont\textbf{Rare-event path sampling}}\\[1.5pt]{\fontsize{5.95}{6.85}\selectfont Accurate 1-query tails; restarts per\\$(\theta,\varepsilon,T)$ query, no FPFT field}};"
+        rf"\node[anchor=north west,align=left,inner sep=0pt,text width=4.36cm] at ({x_s1:.2f},{y_hdr:.2f}) "
+        r"{{\fontsize{8.0}{9.1}\selectfont\textbf{Rare-event path sampling}}\\[1.5pt]{\fontsize{6.85}{7.8}\selectfont Accurate single-query tails; restarts per\\parameter or horizon, no arrival density}};"
     )
     lines.append(
-        rf"\node[anchor=north west,align=left,inner sep=0pt,text width=4.22cm] at ({x_s2:.2f},{y_hdr:.2f}) "
-        r"{{\fontsize{6.8}{7.8}\selectfont\textbf{Parametric neural operators}}\\[1.5pt]{\fontsize{5.95}{6.85}\selectfont Fast $(\theta,T)$ reuse; linear-BKE $L_2$\\loss scales as $\mathcal{O}(P_f^2)$, $\nabla_x P_f{\to}0$}};"
+        rf"\node[anchor=north west,align=left,inner sep=0pt,text width=4.36cm] at ({x_s2:.2f},{y_hdr:.2f}) "
+        r"{{\fontsize{8.0}{9.1}\selectfont\textbf{Parametric neural operators}}\\[1.5pt]{\fontsize{6.85}{7.8}\selectfont Fast multi-query reuse; probability-space\\loss and gradients vanish in deep tails}};"
     )
     lines.append(
-        rf"\node[anchor=north west,align=left,inner sep=0pt,text width=4.35cm] at ({x_s3:.2f},{y_hdr:.2f}) "
-        r"{{\fontsize{6.8}{7.8}\selectfont\textbf{Optimal control \& log-HJB}}\\[1.5pt]{\fontsize{5.95}{6.85}\selectfont Fixed single-query instance; global\\hard-BC sheets tie $\gamma_m|_{\partial D}{=}\pi_m$}};"
+        rf"\node[anchor=north west,align=left,inner sep=0pt,text width=4.34cm] at ({x_s3:.2f},{y_hdr:.2f}) "
+        r"{{\fontsize{8.0}{9.1}\selectfont\textbf{Optimal control \& log-potentials}}\\[1.5pt]{\fontsize{6.85}{7.8}\selectfont Unit-scale action gradients; fixed\\instance, global sheets tie exit walls}};"
     )
-    lines.append(rf"\draw[black,line width=0.62pt] (0.06,{y_rule:.2f}) -- (16.45,{y_rule:.2f});")
+    lines.append(rf"\draw[black,line width=0.62pt] (0.04,{y_rule:.2f}) -- (16.44,{y_rule:.2f});")
 
     # ---- Vertical chronological spine & parallel stream tracks ----
-    lines.append(rf"\draw[black,line width=0.60pt] ({x_ax:.2f},15.86) -- ({x_ax:.2f},2.00);")
-    lines.append(rf"\draw[black,densely dashed,line width=0.58pt,-Latex] ({x_ax:.2f},2.00) -- ({x_ax:.2f},0.22);")
+    lines.append(rf"\draw[black,line width=0.60pt] ({x_ax:.2f},16.60) -- ({x_ax:.2f},2.08);")
+    lines.append(rf"\draw[black,densely dashed,line width=0.58pt,-Latex] ({x_ax:.2f},2.08) -- ({x_ax:.2f},0.22);")
 
     # Parallel axis-break slashes (//) on the vertical spine at multi-year jumps
-    for by in (15.31, 14.45, 13.59, 10.84):
+    for by in (16.09, 15.35, 14.48, 11.55):
         lines.append(rf"\fill[white] ({x_ax - 0.12:.2f},{by - 0.09:.2f}) rectangle ({x_ax + 0.12:.2f},{by + 0.09:.2f});")
         lines.append(rf"\draw[black,line width=0.50pt] ({x_ax - 0.10:.2f},{by - 0.07:.2f}) -- ({x_ax + 0.10:.2f},{by + 0.01:.2f});")
         lines.append(rf"\draw[black,line width=0.50pt] ({x_ax - 0.10:.2f},{by - 0.01:.2f}) -- ({x_ax + 0.10:.2f},{by + 0.07:.2f});")
 
     # Three vertical stream tracks starting at their true historical birth years
-    y_conv_top = 5.46
-    lines.append(rf"\draw[black,line width=0.56pt] ({x_s1:.2f},15.74) -- ({x_s1:.2f},{y_conv_top:.2f});")
-    lines.append(rf"\draw[black,line width=0.56pt] ({x_s2:.2f},10.36) -- ({x_s2:.2f},{y_conv_top:.2f});")
-    lines.append(rf"\draw[black,line width=0.56pt] ({x_s3:.2f},14.88) -- ({x_s3:.2f},{y_conv_top:.2f});")
+    y_conv_top = 6.20
+    lines.append(rf"\draw[black,line width=0.56pt] ({x_s1:.2f},16.46) -- ({x_s1:.2f},{y_conv_top:.2f});")
+    lines.append(rf"\draw[black,line width=0.56pt] ({x_s2:.2f},11.16) -- ({x_s2:.2f},{y_conv_top:.2f});")
+    lines.append(rf"\draw[black,line width=0.56pt] ({x_s3:.2f},15.72) -- ({x_s3:.2f},{y_conv_top:.2f});")
 
     # ---- 11 Strictly aligned historical era rows ----
     rows = [
         (
-            15.74, "1940", "Barrier escape law",
-            r"Kramers (1940): 1D barrier rate $\propto e^{-\Delta U/\varepsilon}$ (stationary $\varepsilon{\to}0$ limit only).",
+            16.46, "1940", "Barrier escape law",
+            r"Kramers (1940): analytical escape rate in the stationary low-noise limit.",
             None,
             None,
         ),
         (
-            14.88, "1967", "Short-time geodesic",
+            15.72, "1967", "Short-time scaling",
             None,
             None,
-            r"Varadhan (1967): $-2\varepsilon t\log P \to d_{\partial D}^2$ geodesic (singular $t{\to}0^+$ exit corner).",
+            r"Varadhan (1967): short-time squared-distance law (singular exit corner).",
         ),
         (
-            14.02, "1977", "Cole--Hopf exit HJB",
+            14.98, "1977", "Logarithmic exit PDE",
             None,
             None,
-            r"Fleming (1977); Fleming \& Soner (2006): $V{=}{-}\varepsilon\log P_f$ exit HJB (wall error $\sim e^{\delta/\varepsilon}$).",
+            r"Fleming (1977); Fleming \& Soner (2006): Cole--Hopf log-potential exit equation (exponential wall sensitivity).",
         ),
         (
-            13.16, "2000--01", r"Killed shift \& SuS",
-            r"Gobet (2000); Au \& Beck (2001): $\pm c_G\sigma_n\sqrt{\varepsilon\Delta t}$ shift; SuS $\prod_j P_j$ ($\mathcal{O}(1/N)$ bias, 1-query).",
-            None,
-            None,
-        ),
-        (
-            12.24, "2007--09", r"AMS \& LSE control",
-            r"C\'erou \& Guyader (2007): AMS trajectory cloning on 1D reaction score (per-query).",
-            None,
-            r"Dupuis \& Wang (2007); Todorov (2009): caustic IS subsolutions; $\sum_m e^{-V_m/\varepsilon}$ LSE control sum.",
-        ),
-        (
-            11.32, "2012", "Instanton action LDP",
-            r"Freidlin \& Wentzell (2012): minimum-action instanton corridors (asymptotic $\varepsilon{\to}0$, fixed $\theta$).",
+            13.98, "2000--01", r"Boundary shift \& splitting",
+            r"Gobet (2000); Au \& Beck (2001): half-step killed-diffusion shift and subset simulation level splitting (single-query).",
             None,
             None,
         ),
         (
-            10.36, "2020--21", r"DeepONet \& VarGrad",
-            r"Uribe et al.\ (2021): CE-IS vMF mixture tilting (re-optimizes proposal density per $\boldsymbol{\xi}$).",
-            r"Lu et al.; Wang et al.\ (2021): DeepONet \& linear PI-DeepONet ($\|\mathcal{R}_{\mathrm{BKE}}\|_2^2 = \mathcal{O}(P_f^2)$ collapse).",
-            r"Darbon et al.\ (2020); N\"usken \& Richter (2021): $\varepsilon{=}0$ LSE nets; 1-query VarGrad (mode collapse).",
-        ),
-        (
-            9.34, "2022--23", r"Hard-BC \& FI-PINNs",
+            12.96, "2007--09", r"Cloning \& control sums",
+            r"C\'erou \& Guyader (2007): adaptive multilevel trajectory cloning along scalar scores (per-query).",
             None,
-            r"Sukumar \& Srivastava; Garg et al.\ (2022): exact $\psi_{\partial D}{=}0$ BC, MC floor; Gao et al.\ (2023) FI-PINNs.",
-            r"Zhang et al.\ (2022); Ben Hammouda et al.\ (2023): Koopman log-tilt \& single-query SOC-IS.",
+            r"Dupuis \& Wang (2007); Todorov (2009): subsolution importance sampling; exponential control sums.",
         ),
         (
-            8.32, "2024", r"PIPE, Doob \& STDE",
-            r"Jacques-Dumas et al.\ (2024): RC-TAMS learned score transfer \& refitting across nearby $\theta$.",
-            r"Wang et al.\ (2024): PIPE $(\theta,T)$ absorbing BKE field \& PirateNet (linear scale; no IS reuse).",
-            r"Du et al.; Hartmann \& Richter; Shi et al.\ (2024): Doob paths, IS bounds, STDE ($+\sigma_{\mathrm{tr}}^2$ 1-probe bias).",
-        ),
-        (
-            7.30, "2025", r"DONIS \& Score-PDE",
+            11.94, "2012", "Action instantons",
+            r"Freidlin \& Wentzell (2012): instanton corridors (asymptotic, fixed dynamics).",
             None,
-            r"Huang et al.; Wang et al.\ (2025): DONIS linear-BKE IS ($\nabla_x P_f{\to}0$); hard-BC Neural Splines.",
-            r"Hu et al.\ (2025); Gao (2025): unbounded Fokker--Planck Score-PINN; spectral CE $\varepsilon$ gap.",
+            None,
         ),
         (
-            6.28, "2026", r"NO-SuS \& tail NO",
-            r"Gong \& Cheung; Arief et al.\ (2026): NO-assisted SuS \& certified IS (single-query, no $(\theta,\varepsilon,T)$ reuse).",
-            r"Wang et al.; Song et al.\ (2026): MV-DeepONet pushforward \& F2NARX ($P_f{\sim}10^{-2}$, no rare FPFT).",
-            r"Hammar et al.; Ben Hammouda et al.; Le et al.\ (2026): Doob diagnostics, TT-IS, L\'evy-FP NO.",
+            11.16, "2020--21", r"Operators \& log-variance",
+            r"Uribe et al.\ (2021): cross-entropy directional mixtures (re-fits proposal density per query).",
+            r"Lu et al.; Wang et al.\ (2021): DeepONet and physics-informed operators (unweighted tail collapse).",
+            r"Darbon et al.\ (2020); N\"usken \& Richter (2021): zero-noise log-sum-exp nets; single-query log-variance control.",
+        ),
+        (
+            10.14, "2022--23", r"Hard walls \& failure PINNs",
+            None,
+            r"Sukumar \& Srivastava; Garg et al.\ (2022): exact wall distance, rollout floors; Gao et al.\ (2023) failure PINNs.",
+            r"Zhang et al.\ (2022); Ben Hammouda et al.\ (2023): Koopman terminal tilting and single-query controlled sampling.",
+        ),
+        (
+            9.12, "2024", r"Absorbing fields \& Doob",
+            r"Jacques-Dumas et al.\ (2024): trajectory splitting with learned score transfer across nearby parameters.",
+            r"Wang et al.\ (2024): parametric absorbing-probability operator (PIPE) and residual nets (linear scale).",
+            r"Du et al.; Hartmann \& Richter; Shi et al.\ (2024): Doob paths, variance bounds, single-probe stochastic traces.",
+        ),
+        (
+            8.10, "2025", r"Residual tilting \& scores",
+            None,
+            r"Huang et al.; Wang et al.\ (2025): linear-scale operator sampling (DONIS) and hard-constrained splines.",
+            r"Hu et al.\ (2025); Gao (2025): unbounded Fokker--Planck score networks; spectral cross-entropy finite-noise gap.",
+        ),
+        (
+            7.08, "2026", r"Hybrid splitting \& tails",
+            r"Gong \& Cheung; Arief et al.\ (2026): operator-assisted subset simulation and certified sampling (single-query).",
+            r"Wang et al.; Song et al.\ (2026): measure-pushforward and autoregressive reliability operators (moderate tails).",
+            r"Hammar et al.; Ben Hammouda et al.; Le et al.\ (2026): Doob diagnostics, tensor-train tilting, L\'evy tail operators.",
         ),
     ]
 
@@ -141,78 +141,78 @@ def generate_positioning_figure(results_dir: Path, out_dir: Path) -> None:
         lines.append(rf"\draw[black!15,line width=0.28pt] ({x_ax + 0.08:.2f},{y_t:.2f}) -- (16.44,{y_t:.2f});")
         lines.append(rf"\draw[black,line width=0.50pt] ({x_ax - 0.08:.2f},{y_t:.2f}) -- ({x_ax + 0.08:.2f},{y_t:.2f});")
         lines.append(
-            rf"\node[anchor=north west,align=left,inner sep=0pt,text width=2.42cm,font=\fontsize{{6.0}}{{6.85}}\selectfont] "
-            rf"at (0.06,{y_t + 0.14:.2f}) {{\textbf{{{yr_lbl}}}\\{mile_lbl}}};"
+            rf"\node[anchor=north west,align=left,inner sep=0pt,text width=2.26cm,font=\fontsize{{7.05}}{{8.0}}\selectfont] "
+            rf"at (0.04,{y_t + 0.14:.2f}) {{\textbf{{{yr_lbl}}}\\{mile_lbl}}};"
         )
         for x_sk, w_sk, txt in ((x_s1, w_s1, s1_txt), (x_s2, w_s2, s2_txt), (x_s3, w_s3, s3_txt)):
             if txt is None:
                 continue
-            lines.append(_open_dot(x_sk, y_t, r=0.060))
+            lines.append(_open_dot(x_sk, y_t, r=0.062))
             lines.append(
-                rf"\node[anchor=north west,align=left,inner sep=0pt,text width={w_sk:.2f}cm,font=\fontsize{{6.05}}{{6.95}}\selectfont] "
-                rf"at ({x_sk + 0.18:.2f},{y_t + 0.14:.2f}) {{{txt}}};"
+                rf"\node[anchor=north west,align=left,inner sep=0pt,text width={w_sk:.2f}cm,font=\fontsize{{7.05}}{{8.0}}\selectfont] "
+                rf"at ({x_sk + 0.17:.2f},{y_t + 0.14:.2f}) {{{txt}}};"
             )
 
     # ---- Symmetric convergence into single focal node (This work) ----
-    y_hub = 4.88
+    y_hub = 5.62
     lines.append(
-        rf"\draw[black,line width=0.62pt] ({x_s1:.2f},{y_conv_top:.2f}) .. controls ({x_s1:.2f},5.06) and ({x_s2:.2f},5.24) .. ({x_s2:.2f},{y_hub:.2f});"
+        rf"\draw[black,line width=0.62pt] ({x_s1:.2f},{y_conv_top:.2f}) .. controls ({x_s1:.2f},5.80) and ({x_s2:.2f},5.98) .. ({x_s2:.2f},{y_hub:.2f});"
     )
     lines.append(rf"\draw[black,line width=0.62pt] ({x_s2:.2f},{y_conv_top:.2f}) -- ({x_s2:.2f},{y_hub:.2f});")
     lines.append(
-        rf"\draw[black,line width=0.62pt] ({x_s3:.2f},{y_conv_top:.2f}) .. controls ({x_s3:.2f},5.06) and ({x_s2:.2f},5.24) .. ({x_s2:.2f},{y_hub:.2f});"
+        rf"\draw[black,line width=0.62pt] ({x_s3:.2f},{y_conv_top:.2f}) .. controls ({x_s3:.2f},5.80) and ({x_s2:.2f},5.98) .. ({x_s2:.2f},{y_hub:.2f});"
     )
-    lines.append(rf"\fill[mteal] ({x_s2:.2f},{y_hub:.2f}) circle (0.092cm);")
+    lines.append(rf"\fill[mteal] ({x_s2:.2f},{y_hub:.2f}) circle (0.095cm);")
 
     # ---- Row 12: This work (LD-PI-DeepONet & -CR) ----
-    lines.append(rf"\draw[black,line width=0.50pt] ({x_ax - 0.08:.2f},4.56) -- ({x_ax + 0.08:.2f},4.56);")
+    lines.append(rf"\draw[black,line width=0.50pt] ({x_ax - 0.08:.2f},5.24) -- ({x_ax + 0.08:.2f},5.24);")
     lines.append(
-        r"\node[anchor=north west,align=left,inner sep=0pt,text width=2.42cm,font=\fontsize{6.0}{6.85}\selectfont] "
-        r"at (0.06,4.70) {\textbf{This work}\\Amortized Cole--Hopf\\\& multi-face IS};"
+        r"\node[anchor=north west,align=left,inner sep=0pt,text width=2.26cm,font=\fontsize{7.05}{8.0}\selectfont] "
+        r"at (0.04,5.38) {\textbf{This work}\\Amortized action \&\\multi-face sampling};"
     )
     lines.append(
-        rf"\node[anchor=north west,align=left,inner sep=0pt,text width=13.38cm,font=\fontsize{{6.35}}{{7.3}}\selectfont] "
-        rf"at ({x_s1:.2f},4.70) "
-        r"{\textbf{LD-PI-DeepONet \& LD-PI-DeepONet-CR (this work):} amortized action operator $\boldsymbol{\xi}=(\theta,\varepsilon,T) \mapsto \hat{V}_\Phi(x,t;\boldsymbol{\xi})$};"
+        rf"\node[anchor=north west,align=left,inner sep=0pt,text width=13.62cm,font=\fontsize{{7.55}}{{8.55}}\selectfont] "
+        rf"at ({x_s1:.2f},5.38) "
+        r"{\textbf{LD-PI-DeepONet \& LD-PI-DeepONet-CR:} one amortized log-potential operator across parameters, noise, and horizons};"
     )
     lines.append(
-        rf"\node[anchor=north west,align=left,inner sep=0pt,text width=6.45cm,font=\fontsize{{6.0}}{{6.95}}\selectfont] "
-        rf"at ({x_s1:.2f},4.34) "
-        r"{\textbf{(i) Hard BC \& IG short-time} (Thm.~1, Cors.~1.1--1.3): $\hat{V}_\Phi = \psi_{\partial D}\,\mathrm{softplus}(\cdot)$ gives $\delta_{\mathrm{BC}}{\equiv}0$; reflected $V_{\mathrm{IG}}(x,t_{\min})$ closes 3-term pathwise KL bounds ($\Delta_{\mathrm{KL}}$).\\[2.4pt]"
-        r"\textbf{(ii) Exit-face partition -CR} (Prop.~1, Cor.~2.1): $\hat{P}_{f,k} = \chi_k(x)e^{-W_k/\varepsilon}$ cancels $\chi_k^{-1}$ walls, yields rollout-free $\gamma_k, \hat{f}_{\tau_D,k}$, and lifts the multi-face $\chi^2$ IS variance floor.\\[2.4pt]"
-        r"\textbf{(iii) Split trunk \& Doob tube} (Alg.~1): monotone--Fourier gated trunk refined on live $\mathcal{B}_{\mathrm{tube}}$ under $\tilde{f} = f - D_\Sigma\nabla_x\hat{V}_\Phi$.};"
+        rf"\node[anchor=north west,align=left,inner sep=0pt,text width=6.62cm,font=\fontsize{{7.05}}{{8.0}}\selectfont] "
+        rf"at ({x_s1:.2f},4.96) "
+        r"{\textbf{(i) Exact wall factorization \& short-time matching:} hard absorbing distance factor removes wall-error blow-up, paired with inverse-Gaussian targets closing three-term error bounds.\\[2.6pt]"
+        r"\textbf{(ii) Exit-face partition mixture (-CR):} face-weighted log-potentials decouple competing walls, return rollout-free face shares and sub-densities, and lift multi-face variance floors.\\[2.6pt]"
+        r"\textbf{(iii) Split trunk \& corridor refinement:} gated monotone--Fourier trunk trained along live Doob--Girsanov transition paths.};"
     )
     lines.append(
-        r"\node[anchor=north west,align=left,inner sep=0pt,text width=6.52cm,font=\fontsize{6.0}{6.95}\selectfont] "
-        r"at (9.88,4.34) "
-        r"{\textbf{(iv) Split-Rademacher--$\Sigma$ STDE} (Prop.~2): detached-weight $K/2{+}K/2$ directional Hessian jets remove single-probe $+\sigma_{\mathrm{tr}}^2/K$ curvature bias in $\mathcal{O}(K)$ sweeps.\\[2.4pt]"
-        r"\textbf{(v) Dual-mode inference} (Thm.~2): Mode~A returns sub-ms $\hat{P}_f$, continuous FPFT density $\hat{f}_{\tau_D}{=}\partial_t\hat{P}_f$, and face shares $\gamma_k$; Mode~B runs discrete-chain unbiased Girsanov IS ($\hat{u}_{\mathrm{exec}}$) with Gobet half-step shift and symmetric Verlet stepping.};"
+        r"\node[anchor=north west,align=left,inner sep=0pt,text width=6.66cm,font=\fontsize{7.05}{8.0}\selectfont] "
+        r"at (9.69,4.96) "
+        r"{\textbf{(iv) Split Rademacher stochastic trace:} double-sampled directional Hessian projections with detached weights remove single-probe squared-residual curvature bias at constant sweep count.\\[2.8pt]"
+        r"\textbf{(v) Dual-mode reliability inference:} sub-millisecond rollout-free screening with arrival-time densities; borderline queries escalate to discrete-chain unbiased Girsanov importance sampling with half-step shift and symmetric stepping.};"
     )
 
     # ---- Symmetric outgoing dashed bifurcation to Future extensions ----
-    y_out, y_fan, y_arr, y_fut = 2.12, 1.72, 1.40, 1.32
+    y_out, y_fan, y_arr, y_fut = 2.18, 1.80, 1.46, 1.38
     lines.append(rf"\draw[black,densely dashed,line width=0.52pt] ({x_s2:.2f},{y_out:.2f}) -- ({x_s2:.2f},{y_fan:.2f});")
     lines.append(rf"\draw[black,densely dashed,line width=0.52pt] ({x_s1:.2f},{y_fan:.2f}) -- ({x_s3:.2f},{y_fan:.2f});")
     for x_sk in (x_s1, x_s2, x_s3):
         lines.append(rf"\draw[black,densely dashed,line width=0.52pt,-Latex] ({x_sk:.2f},{y_fan:.2f}) -- ({x_sk:.2f},{y_arr:.2f});")
-        lines.append(_open_dot(x_sk, y_fut, r=0.060))
+        lines.append(_open_dot(x_sk, y_fut, r=0.062))
 
     # ---- Row 13: Future extensions ----
     lines.append(rf"\draw[black,line width=0.50pt] ({x_ax - 0.08:.2f},{y_fut:.2f}) -- ({x_ax + 0.08:.2f},{y_fut:.2f});")
     lines.append(
-        r"\node[anchor=north west,align=left,inner sep=0pt,text width=2.42cm,font=\fontsize{6.0}{6.85}\selectfont] "
-        rf"at (0.06,{y_fut + 0.14:.2f}) "
-        r"{\textbf{Future extensions}\\Jump HJB, 3D SDFs\\\& learned CVs};"
+        r"\node[anchor=north west,align=left,inner sep=0pt,text width=2.26cm,font=\fontsize{7.05}{8.0}\selectfont] "
+        rf"at (0.04,{y_fut + 0.14:.2f}) "
+        r"{\textbf{Future extensions}\\Jumps, 3D geometry\\\& latent coordinates};"
     )
     future_cols = [
-        (x_s1, w_s1, r"\textbf{Nonlocal L\'evy jump-diffusions}\\Integro-differential Cole--Hopf HJB \& compensated Esscher / jump Girsanov IS."),
-        (x_s2, w_s2, r"\textbf{3D CAD meshes \& corners}\\Neural / R-function SDF operators, adaptive corner stepping \& local-time bounds."),
-        (x_s3, w_s3, r"\textbf{Unstructured $d \gg 50$ dynamics}\\Joint collective-coordinate discovery \& continuous latent exit-symmetry mixtures."),
+        (x_s1, w_s1, r"\textbf{Nonlocal L\'evy jump-diffusions}\\Integro-differential log-potentials and compensated jump-measure tilting."),
+        (x_s2, w_s2, r"\textbf{Complex 3D domains \& corners}\\Signed-distance geometry operators, corner stepping, and reflection bounds."),
+        (x_s3, w_s3, r"\textbf{Unstructured high-D dynamics}\\Joint collective-coordinate discovery and continuous latent exit symmetries."),
     ]
     for x_sk, w_sk, flbl in future_cols:
         lines.append(
-            rf"\node[anchor=north west,align=left,inner sep=0pt,text width={w_sk:.2f}cm,font=\fontsize{{6.0}}{{6.9}}\selectfont] "
-            rf"at ({x_sk + 0.18:.2f},{y_fut + 0.14:.2f}) {{{flbl}}};"
+            rf"\node[anchor=north west,align=left,inner sep=0pt,text width={w_sk:.2f}cm,font=\fontsize{{7.05}}{{8.0}}\selectfont] "
+            rf"at ({x_sk + 0.17:.2f},{y_fut + 0.14:.2f}) {{{flbl}}};"
         )
 
     body_tex = "\n".join(lines)
