@@ -729,6 +729,36 @@ def stage_vargrad_soc(device: torch.device) -> None:
         }
         print(f"  Amort B4 d={d} trained & saved: hit={out['amortized'][f'b4_d{d}_seed42_meta']['final_hit_rate']:.2f} ({meta['train_time_s']:.1f}s)", flush=True)
 
+    exact_m4_cases = []
+    for case_idx in (0, 5):
+        c_raw = m4["evaluation"]["d8_rare_is_cases"][case_idx]
+        xi_ex = tuple(float(v) for v in c_raw["xi"])
+        sq_ex = SingleQuery_VarGradSOC_ND(dom8, hidden_dims=[64, 64]).to(device)
+        t0_ex = time.perf_counter()
+        hit_ex = sq_ex.train_single_query(xi_ex, n_iters=120, batch_paths=64, n_steps=50, lr=3e-3, seed=42)
+        train_ex = time.perf_counter() - t0_ex
+        gfn_ex = sq_ex.make_grad_fn(xi_ex, device)
+        t1_ex = time.perf_counter()
+        r_is_ex = girsanov_is_nd(np.zeros(8), dom8.t_max, xi_ex, gfn_ex, n_samples=500, dt=dt4, domain=dom8, seed=77, continuity_correction=True)
+        eval_ex = time.perf_counter() - t1_ex
+        r_sus_ex = subset_simulation_nd(np.zeros(8), dom8.t_max, xi_ex, n_per_level=2000, p0=0.2, dt=dt4, domain=dom8, seed=77, continuity_correction=True)
+        exact_m4_cases.append(
+            {
+                "case_idx": case_idx,
+                "xi": list(xi_ex),
+                "hit_rate_train": float(hit_ex),
+                "train_time_s": float(train_ex),
+                "eval_is_time_s": float(eval_ex),
+                "total_query_s": float(train_ex + eval_ex),
+                "pf_is": float(r_is_ex["pf_is"]),
+                "se_is": float(r_is_ex["se_is"]),
+                "ess_pct": float(r_is_ex["ess_pct"]),
+                "pf_sus": float(r_sus_ex["pf_sus"]),
+                "se_sus": float(r_sus_ex["se_sus"]),
+            }
+        )
+    out["single_query_exact_m4_cases"] = exact_m4_cases
+
     out_p = ROOT / "results/revision_vargrad_soc.json"
     out_p.write_text(json.dumps(out, indent=2), encoding="utf-8")
     print(f"  Saved {out_p}", flush=True)

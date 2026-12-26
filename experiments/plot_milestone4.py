@@ -554,9 +554,6 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile | dict[str, np.nd
         lre_c_cmds.append(
             rf"\addplot[black!55,densely dashed,line width=0.95pt,mark=none,forget plot] coordinates {{{rcoords}}};"
         )
-        lre_c_cmds.append(
-            r"\node[anchor=east,font=\fontsize{5.6}{6.5}\selectfont,fill=white,fill opacity=0.90,text opacity=1,text=black!80,inner sep=0.6pt] at (axis cs:48,0.025) {1-D OU PDE};"
-        )
     for mkey in ["vanilla_bke", "ce_hjb", "score_logpde", "deepokan_hjb", "piratenet_hjb_hardbc", "score_logpde_hardbc", "ld_full"]:
         ds_m = [d for d in dims if mkey in dim_maps[d]]
         ys = [float(dim_maps[d][mkey]["lre_1e-6_1e-4"]) for d in ds_m]
@@ -567,6 +564,13 @@ def _make_tail_and_dims_figure(plot_data: np.lib.npyio.NpzFile | dict[str, np.nd
             lre_c_cmds.append(rf"\addplot[white,solid,line width=2.90pt,forget plot] coordinates {{{coords}}};")
         mopt_str = f"mark={tmk},mark size={ms_lre},mark options={{solid" + (f",fill={tfill}}}" if tfill != "none" else "}")
         lre_c_cmds.append(rf"\addplot[{tcol},{lstyle},{mopt_str},forget plot] coordinates {{{coords}}};")
+    if reduced_1d_vals:
+        lre_c_cmds.append(
+            r"\node[anchor=south,font=\fontsize{5.4}{6.2}\selectfont,fill=white,fill opacity=1.0,text opacity=1,text=black!80,inner sep=0.8pt] (oupde) at (axis cs:22,0.047) {1-D OU PDE};"
+        )
+        lre_c_cmds.append(
+            r"\draw[black!55,densely dotted,line width=0.45pt] (oupde.south) -- (axis cs:32,0.032);"
+        )
 
     # Optional 3-seed d=50 marker if completed
     d50_note = ""
@@ -952,7 +956,7 @@ def _make_stde_scaling_figure(plot_data: np.lib.npyio.NpzFile, metrics: dict, ou
 \node[draw=none,fill=white,fill opacity=0.90,text opacity=1,
       align=right,inner sep=1.4pt,font=\fontsize{5.8}{7.3}\selectfont,anchor=east]
   at (be_sum_pt) {
-    \textbf{Break-even \& $N=200$}\\
+    \textbf{Break-even ($N=200$)}\\
     $N^* = @NSTAR_SOC@$ (SOC), $@NSTAR_SUS@$ (SuS)\\
     LD-Full: @T_LD_200@s (\textbf{@SP_200@$\times$} vs.\ SuS)
   };

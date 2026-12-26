@@ -340,7 +340,7 @@ def _make_potential_and_tube_figure(
   ylabel style={at={(axis description cs:-0.175,0.5)},anchor=south},
   legend style={
     at={(0.98,0.03)},anchor=south east,
-    draw=none,fill=white,fill opacity=0.88,text opacity=1,
+    draw=none,fill=white,fill opacity=1.0,text opacity=1,
     inner sep=1.4pt,row sep=0.2pt,cells={anchor=west},
     nodes={font=\fontsize{5.9}{6.8}\selectfont},
     legend image post style={scale=0.80},
@@ -361,10 +361,10 @@ def _make_potential_and_tube_figure(
 \coordinate (metpt) at (axis cs:0.15,-1.16);
 \end{axis}
 
-\node[draw=none,fill=white,fill opacity=0.96,text opacity=1,
+\node[draw=none,fill=white,fill opacity=1.0,text opacity=1,
       rounded corners=1.2pt,inner xsep=2.0pt,inner ysep=1.4pt,font=\fontsize{5.9}{6.8}\selectfont\bfseries,anchor=west]
   at (abspt) {Absorbing boundary $x_b = 0$};
-\node[draw=none,fill=white,fill opacity=0.96,text opacity=1,
+\node[draw=none,fill=white,fill opacity=1.0,text opacity=1,
       rounded corners=1.2pt,inner xsep=2.0pt,inner ysep=1.4pt,font=\fontsize{5.9}{6.8}\selectfont\bfseries,anchor=west]
   at (metpt) {Metastable well $x = -1$};
 

@@ -40,7 +40,9 @@ class LDPIDeepONet(nn.Module):
 
     Enforces exact homogeneous Dirichlet absorbing boundary conditions V_hat|_{dD} == 0
     and bounded probability 0 < P_hat_f <= 1 via hard distance factorization and
-    Boltzmann log-sum-exp sheet superposition (Eq. (12) and Proposition 1).
+    Boltzmann log-sum-exp sheet superposition (Proposition 1). The core package exposes
+    the generic ``state_dim + 5`` trunk vector; high-dimensional B4/B5 scripts append
+    problem-specific collective or per-face coordinates (``d + 7`` in Appendix B.2).
     """
 
     def __init__(

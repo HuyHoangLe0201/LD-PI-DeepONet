@@ -155,7 +155,7 @@ python examples/quickstart_custom_sde.py --epochs 20 --n-paths 200
 | **Tables 2--3, 7(a), Fig. 2** | Three-seed (`42, 142, 242`) deterministic runs, cross-seed statistics, and Wilcoxon tests | `python scripts/run_multiseed_v3.py --seeds 42 142 242` |
 | **Figures 1--5** | Architecture schematic, empirical overview, and positioning / mechanism diagrams | `python experiments/plot_fig1_overview.py` and `python experiments/plot_paper_schematics.py` |
 | **Figures 6--11, C.1--C.6** | Benchmark plots (run after generating corresponding milestone & revision JSONs) | `python experiments/plot_milestone1.py` ... `plot_milestone4.py` |
-| **Invariant Unit Tests** | 56 checks including 3-term identity, CR residual & arrival-density identity, B2 Verlet, B5 preset, and library exports | `python -m pytest -q` |
+| **Invariant Unit Tests** | 61 checks including 3-term identity, CR residual & arrival-density identity, B2 Verlet, B5 preset, and library exports | `python -m pytest -q` |
 
 Pass `--eval-only` to `run_milestone*.py` to evaluate existing checkpoints without retraining, or swap in `configs/cpu_m1.yaml` through `configs/cpu_m4.yaml` for CPU reproduction runs.
 

@@ -597,7 +597,7 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
 \draw[wire,mamber,line width=0.58pt] (axis cs:{z_gap - 0.12:.3f},{y_gap_lo:.3f})--(axis cs:{z_gap + 0.12:.3f},{y_gap_lo:.3f}) (axis cs:{z_gap - 0.12:.3f},{y_gap_hi:.3f})--(axis cs:{z_gap + 0.12:.3f},{y_gap_hi:.3f});
 \draw[fill=white,draw=morange,line width=0.60pt] (axis cs:{z_gap:.3f},{y_gap_lo:.3f}) circle[radius=1.25pt];
 \draw[fill=mteal,draw=white,line width=0.45pt] (axis cs:{z_gap:.3f},{y_gap_hi:.3f}) circle[radius=1.25pt];
-\node[tinytext,fill=white,fill opacity=0.90,text opacity=1,inner sep=0.6pt,anchor=east] (erfcgap) at (axis cs:1.95,4.20) {{$\operatorname{{erfc}}$ gap}};
+\node[tinytext,fill=white,fill opacity=1.0,text opacity=1,inner sep=0.6pt,anchor=east] (erfcgap) at (axis cs:2.12,1.65) {{$\operatorname{{erfc}}$ gap}};
 \draw[wire,mamber,densely dotted,line width=0.48pt] (erfcgap.east)--(axis cs:{z_gap:.3f},{0.5*(y_gap_lo + y_gap_hi):.3f});
 
 \draw[fill=white,draw=black,line width=0.62pt] (axis cs:{z_cut:.3f},10) circle[radius=1.35pt];
@@ -607,7 +607,7 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
 \node[tinytext,fill=none,inner sep=1.0pt,anchor=west] at (axis cs:0.30,14.8) {{valid IC layer}};
 \end{{axis}}
 \draw[wire,black!75] (7.74,7.56)--(7.80,7.56) (7.74,9.8600)--(7.80,9.8600);
-\node[tinytext,anchor=west,inner sep=0.6pt] at (7.82,7.56) {{$0$}};
+\node[tinytext,anchor=south west,inner sep=0.6pt] at (7.82,7.54) {{$0$}};
 \node[tinytext,anchor=west,inner sep=0.6pt] at (7.82,9.8600) {{$1$}};
 
 % Eq. (7) summary note strictly inside Panel (a) column [0.12..7.88]
@@ -919,7 +919,7 @@ def generate_mechanism_caustic_stde_tube(results_dir: Path, out_dir: Path) -> No
 
 \node[tinytext,align=center,anchor=south] at (6.08,11.68) {{$+\tfrac{{1}}{{2}}\operatorname{{Var}}_\gamma(\Sigma^\top\nabla V)$\\(viscous Laplacian)}};
 \node[tinytext,align=center,anchor=north] at (6.08,9.06) {{$-\tfrac{{1}}{{2}}\operatorname{{Var}}_\gamma(\Sigma^\top\nabla V)$\\(quadratic control)}};
-\node[tinytext,fill=white,inner sep=1pt,anchor=east] at (5.16,10.34) {{$\text{{sum}}\equiv 0$}};
+\node[tinytext,fill=white,inner sep=0.8pt,anchor=south] at (5.26,10.56) {{$\text{{sum}}\equiv 0$}};
 \node[tinytext] at (6.08,8.02) {{Filled: smooth LSE; open: sheet tail / $\gamma=\tfrac{{1}}{{2}}$.}};
 
 % Equation (a)
@@ -1067,7 +1067,7 @@ def generate_mechanism_caustic_stde_tube(results_dir: Path, out_dir: Path) -> No
   \draw[fill=mteal,draw=white,line width=0.35pt] (\px,\py) circle[radius=1.25pt];
 }}
 % Rejected high-action outliers outside tube
-\foreach \px/\py in {{13.55/4.58,14.18/4.67,11.90/3.04,13.05/3.08,14.05/3.22}}{{
+\foreach \px/\py in {{13.55/4.58,14.18/4.67,12.56/3.06,13.05/3.08,14.05/3.22}}{{
   \node[tinytext,black!55] at (\px,\py) {{$\times$}};
 }}
 \node[tinytext,anchor=west] at (10.46,4.60) {{rejected ($\hat{{V}}_\Phi/\varepsilon > c_{{\max}}$)}};
