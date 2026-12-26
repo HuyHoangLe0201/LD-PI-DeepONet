@@ -2493,67 +2493,94 @@ def generate_fig2_empirical(
     idx_l2 = int(np.argmin(np.abs(x_prof - (-0.42))))
     dp_lbl_y = max(float(dp_all[idx_l2]) * 0.24, 3e-5)
 
-    # Conceptual family grouping of the 11 real baselines (keeping exact relative positions & errorbars)
-    bl_defs = [
-        ("vanilla", +0.34, "mgrey", "mark=*,mark size=1.40pt,mark options={solid,fill=mgrey,draw=white,line width=0.35pt}"),
-        ("piratenet", +0.25, "mgrey", "mark=*,mark size=1.40pt,mark options={solid,fill=mgrey,draw=white,line width=0.35pt}"),
-        ("hjb_donis", +0.16, "morange", "mark=square*,mark size=1.35pt,mark options={solid,fill=morange,draw=white,line width=0.35pt}"),
-        ("ce_hjb", +0.09, "morange", "mark=square*,mark size=1.35pt,mark options={solid,fill=morange,draw=white,line width=0.35pt}"),
-        ("donis", -0.09, "morange", "mark=square*,mark size=1.35pt,mark options={solid,fill=morange,draw=white,line width=0.35pt}"),
-        ("mv", -0.15, "morange", "mark=square*,mark size=1.35pt,mark options={solid,fill=morange,draw=white,line width=0.35pt}"),
-        ("score", -0.21, "morange", "mark=square*,mark size=1.35pt,mark options={solid,fill=morange,draw=white,line width=0.35pt}"),
-        ("piratenet_hjb", -0.27, "morange", "mark=square*,mark size=1.35pt,mark options={solid,fill=morange,draw=white,line width=0.35pt}"),
-        ("deepokan", -0.33, "mblue", "mark=triangle*,mark size=1.55pt,mark options={solid,fill=mblue,draw=white,line width=0.35pt}"),
-        ("piratenet_hjb_hardbc", -0.39, "mblue", "mark=triangle*,mark size=1.55pt,mark options={solid,fill=mblue,draw=white,line width=0.35pt}"),
-        ("score_hardbc", -0.45, "mblue", "mark=triangle*,mark size=1.55pt,mark options={solid,fill=mblue,draw=white,line width=0.35pt}"),
-    ]
+    def _fmt_sci_tex(val: float) -> str:
+        exp = int(np.floor(np.log10(val)))
+        mant = val / (10.0 ** exp)
+        if mant >= 9.95:
+            exp += 1
+            mant = 1.0
+        return f"${mant:.1f}{{\\times}}10^{{{exp}}}$"
+
+    def _fmt_lre_tex(val: float) -> str:
+        return f"${val:.3f}$"
 
     names = list(tail_data.keys())
     y_vals_b = [4.0, 3.0, 2.0, 1.0]
 
-    # Mode A PGFPlots baseline series (relative geometry, zero numbers)
-    b_plots_tex: list[str] = []
-    for k_bl, dy_bl, col_bl, mk_opt in bl_defs:
-        rows_bl: list[str] = []
-        for idx_b, bname in enumerate(names):
-            yy = y_vals_b[idx_b] + dy_bl
-            m_val, sd_val = tail_data[bname][k_bl]
-            em = min(sd_val, m_val * 0.60)
-            ep = min(sd_val, 15.8 - m_val)
-            rows_bl.append(f"{m_val:.6g} {yy:.3f} {ep:.6g} {em:.6g}\\\\")
-        tbl_str = "\n".join(rows_bl)
-        b_plots_tex.append(
-            f"\\addplot[{col_bl},only marks,{mk_opt},line width=0.55pt,"
-            f"error bars/.cd,x dir=both,x explicit,"
-            f"error bar style={{color={col_bl},line width=0.55pt}},"
-            f"error mark options={{rotate=90,mark size=1.2pt,line width=0.50pt}}] "
-            f"table[row sep=crcr,x=x,y=y,x error plus=ep,x error minus=em] {{\n"
-            f"x y ep em\\\\\n{tbl_str}\n}};"
-        )
+    # Paradigm-grouped Mode A encoding: 4 cleanly separated tracks per benchmark row
+    # (zero 44-point vertical smearing across rows).
+    linear_keys = ("vanilla", "piratenet")
+    softbc_keys = ("donis", "mv", "ce_hjb", "score", "piratenet_hjb", "hjb_donis")
+    hardbc_keys = ("deepokan", "piratenet_hjb_hardbc", "score_hardbc")
 
+    b_extras_list: list[str] = []
+    lin_pts_tex: list[str] = []
+    soft_best_tex: list[str] = []
+    hard_best_rows: list[str] = []
     ld_rows_tex: list[str] = []
-    ld_spans_tex: list[str] = []
+    ld_lbls_tex: list[str] = []
+
     for idx_b, bname in enumerate(names):
         yy = y_vals_b[idx_b]
-        l_m, l_sd = tail_data[bname]["ld"]
-        lo_bl = min(tail_data[bname][k][0] for k, *_ in bl_defs)
-        hi_bl = max(tail_data[bname][k][0] for k, *_ in bl_defs)
-        em = min(l_sd, l_m * 0.60)
-        ep = l_sd
-        ld_rows_tex.append(f"{l_m:.6g} {yy:.1f} {ep:.6g} {em:.6g}\\\\")
-        ld_spans_tex.append(
-            f"\\addplot[mgrey!55,line width=0.45pt] coordinates {{({lo_bl:.6g},{yy:.1f})({hi_bl:.6g},{yy:.1f})}};\n"
-            f"\\addplot[mteal,line width=1.15pt] coordinates {{({l_m:.6g},{yy:.1f})({lo_bl:.6g},{yy:.1f})}};\n"
-            f"\\addplot[mteal,line width=0.65pt] coordinates {{({lo_bl:.6g},{yy - 0.08:.2f})({lo_bl:.6g},{yy + 0.08:.2f})}};"
-        )
-    ld_tbl_str = "\n".join(ld_rows_tex)
-    b_extras_str = "\n".join(ld_spans_tex)
 
-    # Mode B stems, SuS diamonds, 3-seed open circles, LD+IS stars, and symbolic ESS bar column (zero numbers)
+        # Track 1 (+0.30): Linear BKE (P_f, 2 ops) [min, max]
+        y_lin = yy + 0.30
+        lin_vals = [float(tail_data[bname][k][0]) for k in linear_keys]
+        lin_lo, lin_hi = min(lin_vals), max(lin_vals)
+        b_extras_list.append(
+            f"\\addplot[mgrey,line width=1.15pt] coordinates {{({lin_lo:.6g},{y_lin:.2f})({lin_hi:.6g},{y_lin:.2f})}};"
+        )
+        lin_pts_tex.append(f"({lin_lo:.6g},{y_lin:.2f}) ({lin_hi:.6g},{y_lin:.2f})")
+
+        # Track 2 (+0.10): Soft-BC / DONIS (6 ops) best marker + full [best, worst] span
+        y_soft = yy + 0.10
+        soft_vals = [float(tail_data[bname][k][0]) for k in softbc_keys]
+        soft_lo, soft_hi = min(soft_vals), max(soft_vals)
+        b_extras_list.append(
+            f"\\addplot[morange!60,line width=1.00pt] coordinates {{({soft_lo:.6g},{y_soft:.2f})({soft_hi:.6g},{y_soft:.2f})}};\n"
+            f"\\addplot[morange!75,line width=0.60pt] coordinates {{({soft_hi:.6g},{y_soft - 0.06:.2f})({soft_hi:.6g},{y_soft + 0.06:.2f})}};"
+        )
+        soft_best_tex.append(f"({soft_lo:.6g},{y_soft:.2f})")
+
+        # Track 3 (-0.10): Hard-BC baselines (3 ops) best marker (±SD) + [best, worst] span
+        y_hard = yy - 0.10
+        hard_pairs = [tail_data[bname][k] for k in hardbc_keys]
+        hard_best_m, hard_best_sd = min(hard_pairs, key=lambda t: float(t[0]))
+        hard_best_m, hard_best_sd = float(hard_best_m), float(hard_best_sd)
+        hard_hi = max(float(t[0]) for t in hard_pairs)
+        ep_h = min(hard_best_sd, 17.5 - hard_best_m)
+        em_h = min(hard_best_sd, hard_best_m * 0.60)
+        b_extras_list.append(
+            f"\\addplot[mblue!65,line width=1.00pt] coordinates {{({hard_best_m:.6g},{y_hard:.2f})({hard_hi:.6g},{y_hard:.2f})}};\n"
+            f"\\addplot[mblue!80,line width=0.60pt] coordinates {{({hard_hi:.6g},{y_hard - 0.06:.2f})({hard_hi:.6g},{y_hard + 0.06:.2f})}};"
+        )
+        hard_best_rows.append(f"{hard_best_m:.6g} {y_hard:.2f} {ep_h:.6g} {em_h:.6g}\\\\")
+
+        # Track 4 (-0.30): LD-PI-DeepONet (Ours, 3-seed mean ± SD) + direct value readout
+        y_ld = yy - 0.30
+        l_m, l_sd = tail_data[bname]["ld"]
+        l_m, l_sd = float(l_m), float(l_sd)
+        em_l = min(l_sd, l_m * 0.60)
+        ep_l = l_sd
+        ld_rows_tex.append(f"{l_m:.6g} {y_ld:.2f} {ep_l:.6g} {em_l:.6g}\\\\")
+        x_lbl = max(0.0040, (l_m - em_l) * 0.78)
+        ld_lbls_tex.append(
+            f"\\node[anchor=east,font=\\fontsize{{6.0}}{{7.2}}\\selectfont,fill=white,fill opacity=0.82,text opacity=1.0,inner sep=0.6pt] "
+            f"at (axis cs:{x_lbl:.6g},{y_ld:.2f}) {{{_fmt_lre_tex(l_m)}}};"
+        )
+
+    b_extras_str = "\n".join(b_extras_list)
+    lin_coords_str = " ".join(lin_pts_tex)
+    soft_coords_str = " ".join(soft_best_tex)
+    hard_tbl_str = "\n".join(hard_best_rows)
+    ld_tbl_str = "\n".join(ld_rows_tex)
+    ld_lbls_str = "\n".join(ld_lbls_tex)
+
+    # Mode B: crisp progression stems CMC(1) -> SuS(median) -> LD+IS(3-seed mean + [min, max] bracket) + ESS (%) bars
     c_plots_tex: list[str] = []
     sus_rows_tex: list[str] = []
     ldis_rows_tex: list[str] = []
-    seed_rows_tex: list[str] = []
+    c_lbls_tex: list[str] = []
     ess_bars_tex: list[str] = []
 
     for idx_b, bname in enumerate(names):
@@ -2561,49 +2588,81 @@ def generate_fig2_empirical(
         cd = is_cert[bname]
         v_mean = float(cd["vrf_mean"])
         v_seeds = [float(v) for v in cd["vrf_seeds"]]
+        v_lo, v_hi = min(v_seeds), max(v_seeds)
         ess_m = float(cd["ess_mean"])
         sus_v = float(cd["sus_vrf_med"])
 
         c_plots_tex.append(
-            f"\\addplot[mgrey,line width=1.00pt] coordinates {{(1,{yy:.1f})({sus_v:.6g},{yy:.1f})}};\n"
-            f"\\addplot[mteal,line width=1.40pt] coordinates {{({sus_v:.6g},{yy:.1f})({v_mean:.6g},{yy:.1f})}};\n"
+            f"\\addplot[mgrey!85,line width=0.95pt] coordinates {{(1,{yy:.1f})({sus_v:.6g},{yy:.1f})}};\n"
+            f"\\addplot[mteal,line width=1.35pt] coordinates {{({sus_v:.6g},{yy:.1f})({v_mean:.6g},{yy:.1f})}};\n"
+            f"\\addplot[mteal!75!black,line width=0.80pt] coordinates {{({v_lo:.6g},{yy:.1f})({v_hi:.6g},{yy:.1f})}};\n"
+            f"\\addplot[mteal!75!black,line width=0.55pt] coordinates {{({v_lo:.6g},{yy - 0.055:.3f})({v_lo:.6g},{yy + 0.055:.3f})}};\n"
+            f"\\addplot[mteal!75!black,line width=0.55pt] coordinates {{({v_hi:.6g},{yy - 0.055:.3f})({v_hi:.6g},{yy + 0.055:.3f})}};\n"
             f"\\addplot[only marks,mark=*,mark size=1.45pt,mark options={{fill=white,draw=black,line width=0.55pt}}] coordinates {{(1,{yy:.1f})}};"
         )
         sus_rows_tex.append(f"({sus_v:.6g},{yy:.1f})")
         ldis_rows_tex.append(f"({v_mean:.6g},{yy:.1f})")
-        for sv, sy_off in zip(v_seeds, (+0.16, 0.0, -0.16)):
-            seed_rows_tex.append(f"({sv:.6g},{yy + sy_off:.2f})")
+        c_lbls_tex.append(
+            f"\\node[anchor=south,font=\\fontsize{{5.9}}{{7.0}}\\selectfont,inner sep=0.8pt] "
+            f"at (axis cs:{sus_v:.6g},{yy + 0.16:.2f}) {{${int(round(sus_v))}$}};\n"
+            f"\\node[anchor=west,font=\\fontsize{{6.1}}{{7.2}}\\selectfont,inner sep=0.8pt] "
+            f"at ([xshift=3.0pt]axis cs:{v_hi:.6g},{yy:.1f}) {{{_fmt_sci_tex(v_mean)}}};"
+        )
 
-        y_cm = 3.28 + ((yy - 0.45) / 4.10) * 3.02
-        bar_x0, bar_w, bar_h = 14.88, 1.12, 0.14
+        # Match exact axis vertical mapping: at y=3.26cm, height=3.14cm, ymin=0.35, ymax=4.65
+        y_cm = 3.26 + ((yy - 0.35) / 4.30) * 3.14
+        bar_x0, bar_w, bar_h = 14.08, 1.44, 0.22
         fill_w = bar_w * np.clip(ess_m / 100.0, 0.0, 1.0)
+        y_bot = 3.26 + (((0.35 if idx_b == 3 else yy - 0.50) - 0.35) / 4.30) * 3.14
+        y_top = 3.26 + (((4.65 if idx_b == 0 else yy + 0.50) - 0.35) / 4.30) * 3.14
+        band_fill = f"\\fill[black!3] (14.08,{y_bot:.3f}) rectangle (16.44,{y_top:.3f});\n" if idx_b in (0, 2) else ""
         ess_bars_tex.append(
-            f"\\draw[black!22,densely dotted,line width=0.40pt] ({bar_x0:.3f},{y_cm:.3f}) -- ({bar_x0 + bar_w:.3f},{y_cm:.3f});\n"
-            f"\\draw[black!35,line width=0.40pt] ({bar_x0 + bar_w:.3f},{y_cm - 0.08:.3f}) -- ({bar_x0 + bar_w:.3f},{y_cm + 0.08:.3f});\n"
-            f"\\fill[mteal] ({bar_x0:.3f},{y_cm - 0.5 * bar_h:.3f}) rectangle ({bar_x0 + fill_w:.3f},{y_cm + 0.5 * bar_h:.3f});"
+            f"{band_fill}"
+            f"\\fill[mteal!82,draw=mteal!90!black,line width=0.35pt] ({bar_x0:.3f},{y_cm - 0.5 * bar_h:.3f}) rectangle ({bar_x0 + fill_w:.3f},{y_cm + 0.5 * bar_h:.3f});\n"
+            f"\\node[anchor=west,font=\\fontsize{{6.3}}{{7.5}}\\selectfont,inner sep=1.0pt] at ({bar_x0 + bar_w + 0.08:.3f},{y_cm:.3f}) {{${ess_m:.1f}\\%$}};"
         )
 
     c_all_tex = "\n".join(c_plots_tex)
+    c_lbls_str = "\n".join(c_lbls_tex)
     ess_all_tex = "\n".join(ess_bars_tex)
 
-    # Single-row digit-free inline marker key (main[1].tex fig:independentdecision style)
-    key_items = [
-        ("mgrey", "mark=*,mark size=1.40pt,mark options={solid,fill=mgrey,draw=white,line width=0.35pt}", "Linear BKE", 0.30),
-        ("morange", "mark=square*,mark size=1.35pt,mark options={solid,fill=morange,draw=white,line width=0.35pt}", "Soft-BC / DONIS", 2.38),
-        ("mblue", "mark=triangle*,mark size=1.55pt,mark options={solid,fill=mblue,draw=white,line width=0.35pt}", "Hard-BC HJB / Log-PDE", 4.74),
-        ("mteal", "mark=star,mark size=2.25pt,mark options={solid,fill=mteal,draw=mteal!65!black,line width=0.45pt}", "\\textbf{LD-PI-DeepONet}", 7.78),
-        ("black", "mark=*,mark size=1.40pt,mark options={fill=white,draw=black,line width=0.55pt}", "CMC", 10.74),
-        ("mamber", "mark=diamond*,mark size=1.70pt,mark options={fill=mamber,draw=white,line width=0.35pt}", "SuS", 12.16),
-        ("mteal", "mark=o,mark size=1.40pt,mark options={fill=white,draw=mteal,line width=0.65pt}", "Seeds", 13.42),
-        ("mteal", "mark=star,mark size=2.25pt,mark options={solid,fill=mteal,draw=mteal!65!black,line width=0.45pt}", "\\textbf{LD+IS}", 14.82),
-    ]
-    leg_l_tex: list[str] = []
-    for col_k, mk_k, lbl_k, xk in key_items:
-        leg_l_tex.append(
-            f"\\node[inner sep=0pt] at ({xk:.2f},1.42) {{\\tikz\\draw[{col_k},only marks,{mk_k}] plot coordinates {{(0,0)}};}};\n"
-            f"\\node[anchor=west,font=\\fontsize{{6.6}}{{8.0}}\\selectfont,inner sep=1pt] at ({xk + 0.16:.2f},1.42) {{{lbl_k}}};"
-        )
-    leg_tex_str = "\n".join(leg_l_tex)
+    # Panel-specific 2x2 dedicated bottom legends (zero Mode A / Mode B symbol confusion)
+    leg_tex_str = "\n".join([
+        # Mode A Legend (left half: x = 0.20 .. 8.05)
+        r"\draw[mgrey,line width=1.15pt] (0.28,1.24)--(0.76,1.24);",
+        r"\draw[fill=mgrey!80,draw=black!75,line width=0.45pt] (0.32,1.24) circle[radius=1.30pt] (0.72,1.24) circle[radius=1.30pt];",
+        r"\node[anchor=west,font=\fontsize{6.4}{7.6}\selectfont,inner sep=1pt] at (0.88,1.24) {Linear BKE ($2$ ops, min--max)};",
+
+        r"\draw[morange!60,line width=1.00pt] (4.24,1.24)--(4.72,1.24);",
+        r"\draw[morange!75,line width=0.60pt] (4.72,1.18)--(4.72,1.30);",
+        r"\node[inner sep=0pt] at (4.30,1.24) {\tikz\draw[morange,only marks,mark=square*,mark size=1.45pt,mark options={solid,fill=morange,draw=white,line width=0.35pt}] plot coordinates {(0,0)};};",
+        r"\node[anchor=west,font=\fontsize{6.4}{7.6}\selectfont,inner sep=1pt] at (4.84,1.24) {Soft-BC / DONIS ($6$, best \& span)};",
+
+        r"\draw[mblue!65,line width=1.00pt] (0.28,0.68)--(0.76,0.68);",
+        r"\draw[mblue!80,line width=0.60pt] (0.76,0.62)--(0.76,0.74);",
+        r"\node[inner sep=0pt] at (0.34,0.68) {\tikz\draw[mblue,only marks,mark=triangle*,mark size=1.65pt,mark options={solid,fill=white,draw=mblue!95!black,line width=0.70pt}] plot coordinates {(0,0)};};",
+        r"\node[anchor=west,font=\fontsize{6.4}{7.6}\selectfont,inner sep=1pt] at (0.88,0.68) {Hard-BC baselines ($3$, best \& span)};",
+
+        r"\draw[mteal!80!black,line width=0.80pt] (4.24,0.68)--(4.72,0.68);",
+        r"\draw[mteal!80!black,line width=0.60pt] (4.24,0.62)--(4.24,0.74) (4.72,0.62)--(4.72,0.74);",
+        r"\node[inner sep=0pt] at (4.48,0.68) {\tikz\draw[mteal,only marks,mark=star,mark size=2.30pt,mark options={solid,fill=mteal,draw=mteal!65!black,line width=0.45pt}] plot coordinates {(0,0)};};",
+        r"\node[anchor=west,font=\fontsize{6.4}{7.6}\selectfont,inner sep=1pt] at (4.84,0.68) {\textbf{LD-PI-DeepONet} (mean $\pm$ SD)};",
+
+        # Mode B + ESS Legend (right half: x = 8.40 .. 16.39)
+        r"\node[inner sep=0pt] at (8.62,1.24) {\tikz\draw[only marks,mark=*,mark size=1.45pt,mark options={fill=white,draw=black,line width=0.55pt}] plot coordinates {(0,0)};};",
+        r"\node[anchor=west,font=\fontsize{6.4}{7.6}\selectfont,inner sep=1pt] at (8.82,1.24) {CMC ($1{\times}$ reference)};",
+
+        r"\node[inner sep=0pt] at (12.30,1.24) {\tikz\draw[only marks,mark=diamond*,mark size=1.80pt,mark options={fill=morange,draw=white,line width=0.35pt}] plot coordinates {(0,0)};};",
+        r"\node[anchor=west,font=\fontsize{6.4}{7.6}\selectfont,inner sep=1pt] at (12.50,1.24) {SuS (median VRF)};",
+
+        r"\draw[mteal!80!black,line width=0.80pt] (8.44,0.68)--(8.84,0.68);",
+        r"\draw[mteal!80!black,line width=0.60pt] (8.44,0.62)--(8.44,0.74) (8.84,0.62)--(8.84,0.74);",
+        r"\node[inner sep=0pt] at (8.64,0.68) {\tikz\draw[mteal,only marks,mark=star,mark size=2.30pt,mark options={solid,fill=mteal,draw=mteal!65!black,line width=0.45pt}] plot coordinates {(0,0)};};",
+        r"\node[anchor=west,font=\fontsize{6.4}{7.6}\selectfont,inner sep=1pt] at (8.94,0.68) {\textbf{LD+IS} (3-seed mean, range)};",
+
+        r"\fill[mteal!82,draw=mteal!90!black,line width=0.35pt] (12.16,0.59) rectangle (12.50,0.77);",
+        r"\node[anchor=west,font=\fontsize{6.4}{7.6}\selectfont,inner sep=1pt] at (12.60,0.68) {\textbf{ESS} (effective sample size)};",
+    ])
 
     tex_src = rf"""\documentclass{{article}}
 \usepackage[paperwidth=16.51cm,paperheight=13.65cm,margin=0pt]{{geometry}}
@@ -2779,84 +2838,97 @@ def generate_fig2_empirical(
 \node[eq] at (13.65,7.80) {{$\tilde{{f}}=f-D_\Sigma\nabla_x V,\quad\|\nabla_x P_f\|\ll\|\nabla_x V\|$}};
 
 % ==================== BOTTOM ROW (b) & (c) ====================
-\node[head] at (0.12,7.06) {{(b) Mode A: Regime separation in rare-tail operator space}};
-\node[head] at (8.54,7.06) {{(c) Mode B: Discrete-Chain Doob--Girsanov IS}};
+\node[head] at (0.12,7.10) {{(b) Mode A: Tail accuracy across operator families}};
+\node[head] at (8.40,7.10) {{(c) Mode B: Unbiased IS speedup (VRF) \& ESS}};
 
 % --- Panel (b): Mode A ---
-\begin{{axis}}[mresult,at={{(2.05cm,3.28cm)}},width=6.12cm,height=3.02cm,
-  xmode=log,log basis x=10,xmin=0.0045,xmax=16.0,xtick={{0.01,0.1,1,10}},xticklabels={{$10^{{-2}}$,$10^{{-1}}$,$10^0$,$10^1$}},
-  ymin=0.45,ymax=4.55,ytick={{1,2,3,4}},
-  yticklabels={{Two-sided slab,Crack-load RUL,Hypoelliptic,Double-well}},
+\begin{{axis}}[mresult,at={{(2.94cm,3.26cm)}},width=5.12cm,height=3.14cm,
+  xmode=log,log basis x=10,xmin=0.0028,xmax=18.0,xtick={{0.01,0.1,1,10}},xticklabels={{$10^{{-2}}$,$10^{{-1}}$,$10^0$,$10^1$}},
+  ymin=0.35,ymax=4.65,ytick={{1,2,3,4}},
+  yticklabels={{\textbf{{B4}}\;Two-sided slab (8D),\textbf{{B3}}\;Crack-load RUL (2D),\textbf{{B2}}\;Hypoelliptic (2D),\textbf{{B1}}\;Double-well (1D)}},
   xmajorgrids=false,ymajorgrids=false,
-  xlabel={{Mode A: Tail $\mathrm{{LRE}}$ ($\downarrow$)}},
+  xlabel={{Mode A: Rare-tail $\mathrm{{LRE}}$ ($\downarrow$ better)}},
   xlabel style={{at={{(axis description cs:.5,-.16)}},anchor=north}},
   clip=false]
-\draw[black!55,densely dashed,line width=0.60pt] (axis cs:0.10,0.45)--(axis cs:0.10,4.55);
-\draw[black!45,dotted,line width=0.55pt] (axis cs:1.0,0.45)--(axis cs:1.0,4.55);
-\node[tinytext,anchor=south,inner sep=1pt] at (axis cs:0.021,4.58) {{precision zone}};
-\node[tinytext,anchor=south,inner sep=1pt] at (axis cs:4.0,4.58) {{tail collapse}};
+\fill[black!3] (axis cs:0.0028,3.5)--(axis cs:18.0,3.5)--(axis cs:18.0,4.65)--(axis cs:0.0028,4.65)--cycle;
+\fill[black!3] (axis cs:0.0028,1.5)--(axis cs:18.0,1.5)--(axis cs:18.0,2.5)--(axis cs:0.0028,2.5)--cycle;
+\fill[mteal!5] (axis cs:0.0028,0.35)--(axis cs:0.10,0.35)--(axis cs:0.10,4.65)--(axis cs:0.0028,4.65)--cycle;
+\fill[morange!4] (axis cs:1.0,0.35)--(axis cs:18.0,0.35)--(axis cs:18.0,4.65)--(axis cs:1.0,4.65)--cycle;
 
-\draw[black!14,line width=0.35pt] (axis cs:0.0045,1)--(axis cs:16.0,1);
-\draw[black!14,line width=0.35pt] (axis cs:0.0045,2)--(axis cs:16.0,2);
-\draw[black!14,line width=0.35pt] (axis cs:0.0045,3)--(axis cs:16.0,3);
-\draw[black!14,line width=0.35pt] (axis cs:0.0045,4)--(axis cs:16.0,4);
+\draw[black!55,densely dashed,line width=0.60pt] (axis cs:0.10,0.35)--(axis cs:0.10,4.65);
+\draw[black!45,dotted,line width=0.55pt] (axis cs:1.0,0.35)--(axis cs:1.0,4.65);
+\node[tinytext,anchor=south,inner sep=1pt] at (axis cs:0.017,4.68) {{accurate ($<0.1$)}};
+\node[tinytext,anchor=south,inner sep=1pt] at (axis cs:4.2,4.68) {{tail collapse ($\ge 1$)}};
+
+\draw[black!16,line width=0.35pt] (axis cs:0.0028,1.5)--(axis cs:18.0,1.5);
+\draw[black!16,line width=0.35pt] (axis cs:0.0028,2.5)--(axis cs:18.0,2.5);
+\draw[black!16,line width=0.35pt] (axis cs:0.0028,3.5)--(axis cs:18.0,3.5);
 
 {b_extras_str}
 
-{chr(10).join(b_plots_tex)}
+\addplot[only marks,mark=*,mark size=1.35pt,mark options={{solid,fill=mgrey!80,draw=black!75,line width=0.45pt}}] coordinates {{{lin_coords_str}}};
+\addplot[only marks,mark=square*,mark size=1.50pt,mark options={{solid,fill=morange,draw=white,line width=0.35pt}}] coordinates {{{soft_coords_str}}};
+\addplot[mblue,only marks,mark=triangle*,mark size=1.70pt,mark options={{solid,fill=white,draw=mblue!95!black,line width=0.70pt}},
+  error bars/.cd,x dir=both,x explicit,
+  error bar style={{color=mblue!95!black,line width=0.55pt}},
+  error mark options={{rotate=90,mark size=1.2pt,line width=0.50pt}}]
+table[row sep=crcr,x=x,y=y,x error plus=ep,x error minus=em] {{
+x y ep em\\
+{hard_tbl_str}
+}};
 
 \addplot[mteal,only marks,mark=star,mark size=2.65pt,mark options={{solid,fill=mteal,draw=mteal!65!black,line width=0.45pt}},line width=0.80pt,
   error bars/.cd,x dir=both,x explicit,
   error bar style={{color=mteal!75!black,line width=0.80pt}},
-  error mark options={{rotate=90,mark size=1.6pt,line width=0.65pt}}]
+  error mark options={{rotate=90,mark size=1.5pt,line width=0.65pt}}]
 table[row sep=crcr,x=x,y=y,x error plus=ep,x error minus=em] {{
 x y ep em\\
 {ld_tbl_str}
 }};
+{ld_lbls_str}
 \end{{axis}}
-\node[eq] at (5.11,2.14) {{$\mathrm{{LRE}}=\mathbb{{E}}[|\log_{{10}}(\hat{{P}}_f/P_f)|]\ll\text{{linear BKE}}$}};
-
-% Inter-panel cross-row dotted guide filaments linking (b) -> (c)
-\foreach \yy in {{1,2,3,4}}{{
-  \pgfmathsetmacro{{\ycm}}{{3.28 + ((\yy - 0.45) / 4.10) * 3.02}}
-  \draw[mgrey!45,dotted,line width=0.45pt] (8.18,\ycm)--(8.56,\ycm);
-}}
+\node[eq] at (5.50,2.04) {{$\mathrm{{LRE}}=\mathbb{{E}}[|\log_{{10}}(\hat{{P}}_f/P_f)|]$}};
 
 % --- Panel (c): Mode B ---
-\begin{{axis}}[mresult,at={{(8.58cm,3.28cm)}},width=5.64cm,height=3.02cm,
-  xmode=log,log basis x=10,xmin=0.55,xmax=6e9,xtick={{1,1e3,1e6,1e9}},xticklabels={{$10^0$,$10^3$,$10^6$,$10^9$}},
-  ymin=0.45,ymax=4.55,ytick={{1,2,3,4}},yticklabels={{}},
+\begin{{axis}}[mresult,at={{(8.42cm,3.26cm)}},width=5.32cm,height=3.14cm,
+  xmode=log,log basis x=10,xmin=0.50,xmax=1.8e9,xtick={{1,1e2,1e4,1e6,1e8}},xticklabels={{$10^0$,$10^2$,$10^4$,$10^6$,$10^8$}},
+  ymin=0.35,ymax=4.65,ytick={{1,2,3,4}},yticklabels={{}},
   xmajorgrids=false,ymajorgrids=false,
-  xlabel={{Mode B: Median IS $\mathrm{{VRF}}$ vs.\ CMC ($\uparrow$)}},
+  xlabel={{Mode B: Variance reduction $\mathrm{{VRF}}$ vs.\ CMC ($\uparrow$)}},
   xlabel style={{at={{(axis description cs:.5,-.16)}},anchor=north}},
   clip=false]
-\draw[black,dotted,line width=0.75pt] (axis cs:1,0.45)--(axis cs:1,4.55);
-\node[tinytext,anchor=south west,inner sep=1pt] at (axis cs:1.25,4.58) {{CMC}};
+\fill[black!3] (axis cs:0.50,3.5)--(axis cs:1.8e9,3.5)--(axis cs:1.8e9,4.65)--(axis cs:0.50,4.65)--cycle;
+\fill[black!3] (axis cs:0.50,1.5)--(axis cs:1.8e9,1.5)--(axis cs:1.8e9,2.5)--(axis cs:0.50,2.5)--cycle;
+\draw[black!16,line width=0.35pt] (axis cs:0.50,1.5)--(axis cs:1.8e9,1.5);
+\draw[black!16,line width=0.35pt] (axis cs:0.50,2.5)--(axis cs:1.8e9,2.5);
+\draw[black!16,line width=0.35pt] (axis cs:0.50,3.5)--(axis cs:1.8e9,3.5);
 
-\draw[black!14,line width=0.35pt] (axis cs:0.55,1)--(axis cs:6e9,1);
-\draw[black!14,line width=0.35pt] (axis cs:0.55,2)--(axis cs:6e9,2);
-\draw[black!14,line width=0.35pt] (axis cs:0.55,3)--(axis cs:6e9,3);
-\draw[black!14,line width=0.35pt] (axis cs:0.55,4)--(axis cs:6e9,4);
+\draw[black,dotted,line width=0.75pt] (axis cs:1,0.35)--(axis cs:1,4.65);
+\node[tinytext,anchor=south west,inner sep=1pt] at (axis cs:1.25,4.68) {{CMC ($1\times$)}};
 
 {c_all_tex}
 
-\addplot[only marks,mark=diamond*,mark size=1.80pt,mark options={{fill=mamber,draw=white,line width=0.35pt}}] coordinates {{{" ".join(sus_rows_tex)}}};
-\addplot[only marks,mark=o,mark size=1.45pt,mark options={{fill=white,draw=mteal,line width=0.65pt}}] coordinates {{{" ".join(seed_rows_tex)}}};
+\addplot[only marks,mark=diamond*,mark size=1.85pt,mark options={{fill=morange,draw=white,line width=0.35pt}}] coordinates {{{" ".join(sus_rows_tex)}}};
 \addplot[only marks,mark=star,mark size=2.65pt,mark options={{solid,fill=mteal,draw=mteal!65!black,line width=0.45pt}}] coordinates {{{" ".join(ldis_rows_tex)}}};
+{c_lbls_str}
 \end{{axis}}
-\node[eq] at (11.64,2.14) {{$\mathrm{{VRF}}=\mathrm{{Var}}_{{\mathrm{{CMC}}}}/\mathrm{{Var}}_{{\tilde{{\mathbb{{P}}}}}},\quad\tilde{{f}}=f-D_\Sigma\nabla_x\hat{{V}}_\Phi$}};
+\node[eq] at (11.55,2.04) {{$\mathrm{{VRF}}=\mathrm{{Var}}_{{\mathrm{{CMC}}}}/\mathrm{{Var}}_{{\tilde{{\mathbb{{P}}}}}},\quad\mathrm{{ESS}}=(\sum w_i)^2/(N\sum w_i^2)$}};
 
-% --- Symbolic ESS Bar Column ---
-\node[tinytext,anchor=south,inner sep=1pt] at (15.44,6.36) {{\textbf{{ESS}}}};
-\draw[wire,mgrey!80,line width=0.45pt] (14.88,3.42)--(14.88,6.12);
-\draw[wire,black!45,line width=0.45pt] (14.88,3.28)--(16.00,3.28) (14.88,3.28)--(14.88,3.21) (16.00,3.28)--(16.00,3.21);
-\node[font=\fontsize{{6.4}}{{7.8}}\selectfont,anchor=north,inner sep=1pt] at (14.88,3.18) {{$0\%$}};
-\node[font=\fontsize{{6.4}}{{7.8}}\selectfont,anchor=north,inner sep=1pt] at (16.00,3.18) {{$100\%$}};
+% --- ESS (%) Column ---
+\node[tinytext,anchor=south,inner sep=1pt] at (14.80,6.44) {{\textbf{{ESS (\%)}}}};
 {ess_all_tex}
+\draw[black!16,line width=0.35pt] (14.08,4.100)--(16.44,4.100) (14.08,4.830)--(16.44,4.830) (14.08,5.560)--(16.44,5.560);
+\draw[wire,mgrey!80,line width=0.45pt] (14.08,3.26)--(14.08,6.40);
+\draw[black!22,densely dotted,line width=0.40pt] (14.80,3.26)--(14.80,6.40);
+\draw[black!35,line width=0.45pt] (15.52,3.26)--(15.52,6.40);
+\draw[wire,black!55,line width=0.45pt] (14.08,3.26)--(15.52,3.26) (14.08,3.26)--(14.08,3.19) (14.80,3.26)--(14.80,3.19) (15.52,3.26)--(15.52,3.19);
+\node[font=\fontsize{{6.4}}{{7.6}}\selectfont,anchor=north,inner sep=1pt] at (14.08,3.16) {{$0$}};
+\node[font=\fontsize{{6.4}}{{7.6}}\selectfont,anchor=north,inner sep=1pt] at (14.80,3.16) {{$50$}};
+\node[font=\fontsize{{6.4}}{{7.6}}\selectfont,anchor=north,inner sep=1pt] at (15.52,3.16) {{$100$}};
 
-% ==================== INLINE MARKER KEY & BOTTOM RULE (zero digits) ====================
-\draw[black!22,line width=0.45pt] (0.12,1.80)--(16.39,1.80);
-\draw[black!22,line width=0.40pt] (10.38,1.12)--(10.38,1.72);
+% ==================== DEDICATED PANEL LEGENDS ====================
+\draw[black!22,line width=0.45pt] (0.12,1.64)--(16.39,1.64);
+\draw[black!22,line width=0.40pt] (8.18,0.42)--(8.18,1.54);
 {leg_tex_str}
 
 % Bottom footer removed (caption owned by LaTeX)
