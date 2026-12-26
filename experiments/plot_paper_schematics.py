@@ -472,7 +472,7 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
     y_gap_hi = float(v_ig_vals[idx_gap])
     y_gap_lo = float(v_var_vals[idx_gap])
 
-    # Exact parametric 3D oblique tube cross-sections along c-top Bezier tube
+    # Exact parametric 3D oblique tube cross-sections along Panel (b) pathwise tube
     def _cubic_bezier(p0: tuple[float, float], p1: tuple[float, float], p2: tuple[float, float], p3: tuple[float, float], t: float) -> tuple[float, float]:
         mt = 1.0 - t
         return (
@@ -504,169 +504,86 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
         )
         return front_pts, back_pts
 
-    u_p0, u_p1, u_p2, u_p3 = (9.12, 8.32), (10.75, 8.55), (12.05, 9.65), (12.92, 11.65)
-    l_p0, l_p1, l_p2, l_p3 = (9.12, 8.10), (11.15, 8.25), (12.85, 9.32), (13.68, 11.65)
-    e1_front, e1_back = _oblique_ellipse_arcs(_cubic_bezier(u_p0, u_p1, u_p2, u_p3, 0.36), _cubic_bezier(l_p0, l_p1, l_p2, l_p3, 0.34), minor_ratio=0.36)
-    e2_front, e2_back = _oblique_ellipse_arcs(_cubic_bezier(u_p0, u_p1, u_p2, u_p3, 0.68), _cubic_bezier(l_p0, l_p1, l_p2, l_p3, 0.66), minor_ratio=0.34)
+    u_p0, u_p1, u_p2, u_p3 = (8.96, 7.98), (10.22, 8.18), (11.12, 8.95), (11.74, 10.18)
+    l_p0, l_p1, l_p2, l_p3 = (8.96, 7.78), (10.48, 7.92), (11.68, 8.68), (12.36, 10.18)
+    e1_front, e1_back = _oblique_ellipse_arcs(_cubic_bezier(u_p0, u_p1, u_p2, u_p3, 0.38), _cubic_bezier(l_p0, l_p1, l_p2, l_p3, 0.36), minor_ratio=0.36)
+    e2_front, e2_back = _oblique_ellipse_arcs(_cubic_bezier(u_p0, u_p1, u_p2, u_p3, 0.70), _cubic_bezier(l_p0, l_p1, l_p2, l_p3, 0.68), minor_ratio=0.34)
     thetas_exit_front = np.linspace(math.pi, 2.0 * math.pi, 33)
     thetas_exit_back = np.linspace(0.0, math.pi, 33)
-    exit_front = " ".join(f"({13.30 + 0.38 * math.cos(th):.4f},{11.65 + 0.09 * math.sin(th):.4f})" for th in thetas_exit_front)
-    exit_back = " ".join(f"({13.30 + 0.38 * math.cos(th):.4f},{11.65 + 0.09 * math.sin(th):.4f})" for th in thetas_exit_back)
+    exit_front = " ".join(f"({12.05 + 0.31 * math.cos(th):.4f},{10.18 + 0.08 * math.sin(th):.4f})" for th in thetas_exit_front)
+    exit_back = " ".join(f"({12.05 + 0.31 * math.cos(th):.4f},{10.18 + 0.08 * math.sin(th):.4f})" for th in thetas_exit_back)
 
-    h_cm = 13.50
+    # Exact Theorem 2 & Corollary 2.1 analytical floor curves for Panel (c-right)
+    p_hit_grid = np.linspace(0.16, 1.00, 60)
+    coords_floor = _coords(p_hit_grid, 1.0 / p_hit_grid)
+    coords_chi2 = _coords(p_hit_grid, 2.4 / p_hit_grid)
+    coords_disp = _coords(p_hit_grid, 1.45 / p_hit_grid)
+
+    h_cm = 11.40
     tex_src = _tikz_preamble(h_cm) + rf"""
 \begin{{document}}
 \noindent\begin{{tikzpicture}}[x=1cm,y=1cm]
 \begin{{pgfinterruptboundingbox}}
 
-% ==================== PANEL (a): COLE-HOPF RESCUE ====================
-\node[head] at (0.12,13.10) {{(a) Cole--Hopf gradient rescue}};
+% ==================== TOP LEFT PANEL (a): IG-IC REFLECTION & CUTOFF ====================
+\node[head] at (0.12,11.02) {{(a) Short-time IG-IC reflection \& cutoff (Sec.~3.4)}};
 
-% --- a-left: Cole-Hopf lift schematic (P_f -> V) ---
-\draw[mathaxis] (0.56,9.22)--(3.56,9.22);
-\draw[mathaxis] (0.56,9.22)--(0.56,12.32);
-\node[tinytext,anchor=south west,inner sep=1pt] at (0.56,12.32) {{Dual scale ($V,\,P_f$)}};
+% --- a-left: Method-of-images reflection diagram (pure white canvas) ---
+\draw[wire,black!80,line width=0.68pt] (1.92,7.56)--(1.92,10.28);
 
-% Basin dashed boundary lines (pure white canvas)
-\draw[mgrey,densely dotted,line width=0.48pt] (0.96,9.22)--(0.96,12.02) (2.22,9.22)--(2.22,12.02);
+\node[tinytext] at (1.06,10.44) {{Domain $D$}};
+\node[tinytext] at (1.92,10.44) {{$\partial D$}};
+\node[tinytext] at (2.82,10.44) {{Image $D^\ast$}};
 
-% Absorbing wall dD
-\draw[wire,black!80,line width=0.65pt] (3.24,9.22)--(3.24,12.02);
-\node[tinytext,fill=white,inner sep=0.4pt] at (0.80,8.98) {{$x_{{\mathrm{{eq}}}}$}};
-\node[tinytext] at (3.24,8.98) {{$\partial D$}};
-\draw[wire] (0.80,9.22)--(0.80,9.13);
-
-% Basin end-tick interval caliper below axis + dotted projection drops
-\draw[mgrey,densely dotted,line width=0.42pt] (0.96,9.22)--(0.96,8.66) (2.22,9.22)--(2.22,8.66);
-\draw[wire,black!75,line width=0.60pt] (0.96,8.66)--(2.22,8.66);
-\draw[wire,black!75,line width=0.52pt] (0.96,8.56)--(0.96,8.76) (2.22,8.56)--(2.22,8.76);
-\node[tinytext] at (1.59,8.44) {{basin}};
-
-% Underflow floor and flat Pf curve
-\draw[black!45,densely dotted,line width=0.45pt] (0.56,9.45)--(3.24,9.45);
-\draw[morange,line width=1.15pt] plot coordinates {{{coords_al_p}}};
-\draw[fill=white,draw=morange,line width=0.65pt] (3.24,{float(pf_al[-1]):.4f}) circle[radius=1.35pt];
-\node[tinytext,fill=white,fill opacity=0.88,text opacity=1,inner sep=0.5pt,anchor=east] at (3.04,11.72) {{$P_f|_{{\partial D}}=1$}};
-\node[tinytext,fill=white,inner sep=0.4pt] at (1.85,9.64) {{$P_f\sim e^{{-V/\varepsilon}}$}};
-
-% Smooth Cole-Hopf log potential V curve + tangent-slope right-angle triangle
-\draw[mteal,line width=1.25pt] plot coordinates {{{coords_al_v}}};
-\draw[fill=mamber,draw=mteal!75!black,line width=0.55pt] (3.24,9.22) circle[radius=1.35pt];
-\node[tinytext,anchor=south west] at (0.62,11.90) {{$V = -\varepsilon\log P_f$}};
-\node[tinytext] at (3.56,9.34) {{$x$}};
-
-% Slope triangle on V(x) + dashed tangent chord extension
-\draw[mteal!65,densely dashed,line width=0.50pt] ({xt1 - 0.25*dx_tri:.4f},{yt1 - 0.25*dy_tri:.4f})--({xt2 + 0.25*dx_tri:.4f},{yt2 + 0.25*dy_tri:.4f});
-\draw[wire,mteal!85!black] ({xt1:.4f},{yt1:.4f})--({xt1:.4f},{yt2:.4f})--({xt2:.4f},{yt2:.4f});
-\draw[wire,mteal!85!black] ({xt1:.4f},{yt2+0.11:.4f})--({xt1+0.11:.4f},{yt2+0.11:.4f})--({xt1+0.11:.4f},{yt2:.4f});
-\fill[mteal!80!black] ({xt1:.4f},{yt1:.4f}) circle[radius=1.1pt] ({xt2:.4f},{yt2:.4f}) circle[radius=1.1pt];
-\node[tinytext,fill=white,inner sep=0.4pt,anchor=south west] at ({xt1 + 0.12:.4f},{yt1 - 0.10:.4f}) {{$\nabla_x V = \mathcal{{O}}(1)$}};
-
-% Vertical point-to-point Cole-Hopf lift operator + projected y-axis ticks
-\draw[mgrey,densely dotted,line width=0.45pt] (0.56,{y_pf_lift:.4f})--({x_lift:.4f},{y_pf_lift:.4f});
-\draw[mgrey,densely dotted,line width=0.45pt] (0.56,{y_v_lift:.4f})--({x_lift:.4f},{y_v_lift:.4f});
-\draw[wire,mteal!85!black] (0.49,{y_v_lift:.4f})--(0.56,{y_v_lift:.4f});
-\draw[wire,morange!85!black] (0.49,{y_pf_lift:.4f})--(0.56,{y_pf_lift:.4f});
-\node[tinytext,anchor=east,inner sep=0.6pt] at (0.47,{y_v_lift:.4f}) {{$V$}};
-\node[tinytext,anchor=east,inner sep=0.6pt] at (0.47,{y_pf_lift:.4f}) {{$P_f$}};
-\draw[arr,mamber,densely dashed,line width=0.72pt] ({x_lift:.4f},{y_pf_lift + 0.055:.4f})--({x_lift:.4f},{y_v_lift - 0.055:.4f});
-\draw[fill=white,draw=morange,line width=0.68pt] ({x_lift:.4f},{y_pf_lift:.4f}) circle[radius=1.35pt];
-\draw[fill=mteal,draw=white,line width=0.45pt] ({x_lift:.4f},{y_v_lift:.4f}) circle[radius=1.40pt];
-\node[tinytext,fill=white,inner sep=0.8pt,anchor=west] at (1.16,10.32) {{$-\varepsilon\log(\cdot)$}};
-
-% --- a-right: Semi-log gradient rescue plot ---
-\node[tinytext,anchor=south west,inner sep=1pt] at (4.92,12.24) {{$|\partial_x(\cdot)|$}};
-\node[tinytext,anchor=south east,inner sep=1pt] at (7.94,12.24) {{$\varepsilon \ll 1$}};
-\begin{{axis}}[mresult,at={{(4.92cm,9.22cm)}},width=3.02cm,height=2.93cm,
-  ymode=log,xmin=-1.52,xmax=0.05,ymin=2.5e-7,ymax=35,
-  xtick={{-1.2,-0.6,0}},xticklabels={{$x_-$,$x_+$,$\partial D$}},
-  ytick={{1e-6,1e0}},yticklabels={{$e^{{-V/\varepsilon}}$,$\mathcal{{O}}(1)$}},
-  xlabel={{State $x\in D$}},
-  xlabel style={{at={{(axis description cs:.5,-.15)}},anchor=north}}]
-\draw[mgrey,densely dotted,line width=0.45pt] (axis cs:-1.20,2.5e-7)--(axis cs:-1.20,35);
-\draw[mgrey,densely dotted,line width=0.45pt] (axis cs:-0.60,2.5e-7)--(axis cs:-0.60,35);
-\draw[black!80,line width=0.58pt] (axis cs:0.0,2.5e-7)--(axis cs:0.0,35);
-\node[tinytext] at (axis cs:-0.90,12) {{basin}};
-
-\addplot[mteal,line width=1.15pt] coordinates {{{coords_dv}}};
-\addplot[morange,densely dashed,line width=1.00pt] coordinates {{{coords_dp}}};
-
-\node[tinytext,anchor=south west] at (axis cs:-1.46,0.65) {{$|\partial_x V|$}};
-\node[tinytext,fill=white,inner sep=0.4pt,anchor=north] at (axis cs:-1.18,2.2e-6) {{$|\partial_x P_f|$}};
-
-% Vertical gradient gain caliper with horizontal end-ticks and open/filled endpoint dots
-\draw[wire,mamber,line width=0.58pt] (axis cs:{x_cal_actual - 0.05:.4f},{dp_cal:.6g})--(axis cs:{x_cal_actual + 0.05:.4f},{dp_cal:.6g}) (axis cs:{x_cal_actual - 0.05:.4f},{dv_cal:.6g})--(axis cs:{x_cal_actual + 0.05:.4f},{dv_cal:.6g});
-\draw[<->,mamber,line width=0.72pt] (axis cs:{x_cal_actual:.4f},{dp_cal * 1.55:.6g})--(axis cs:{x_cal_actual:.4f},{dv_cal * 0.68:.6g});
-\draw[fill=white,draw=morange,line width=0.65pt] (axis cs:{x_cal_actual:.4f},{dp_cal:.6g}) circle[radius=1.35pt];
-\draw[fill=mteal,draw=white,line width=0.45pt] (axis cs:{x_cal_actual:.4f},{dv_cal:.6g}) circle[radius=1.35pt];
-\node[tinytext,fill=white,inner sep=0.4pt,anchor=west] at (axis cs:{x_cal_actual + 0.03:.4f},{y_cal_mid:.6g}) {{$\varepsilon\,e^{{V/\varepsilon}}$}};
-\end{{axis}}
-
-% Equation (a) + interpretive micro-note
-\node[eq] at (4.07,8.02) {{$\partial_t V - f\cdot\nabla_x V - \tfrac{{\varepsilon}}{{2}}\mathrm{{tr}}(D_\Sigma\nabla_x^2 V) + \tfrac{{1}}{{2}}\nabla_x V^\top D_\Sigma\nabla_x V=0,\quad V|_{{\partial D}}=0$}};
-\node[font=\fontsize{{6.4}}{{7.7}}\selectfont] at (4.14,7.58) {{$\mathcal{{L}}_{{\mathrm{{BKE}}}}[P_f]=0 \mapsto \mathcal{{R}}_{{\mathrm{{HJB}}}}[V]=0$ keeps $\mathcal{{O}}(1)$ basin gradients; filled: $V$, open: $P_f$.}};
-
-
-% ==================== PANEL (b): IG-IC REGULARIZATION ====================
-\node[head] at (0.12,7.14) {{(b) Short-time IG-IC regularization}};
-
-% --- b-left: Method-of-images reflection diagram (pure white canvas) ---
-\draw[wire,black!80,line width=0.68pt] (2.02,3.26)--(2.02,6.28);
-\draw[wire,mgrey,densely dashed] (2.20,3.26)--(2.20,6.28);
-
-\node[tinytext] at (1.12,6.44) {{Domain $D$}};
-\node[tinytext] at (2.11,6.44) {{$\partial D$}};
-\node[tinytext] at (3.00,6.44) {{Image $D^\ast$}};
-
-% Normal reflection chord with right-angle square at boundary + orthogonal foot + equal-segment ticks
-\draw[mgrey,densely dotted,line width=0.50pt] (0.94,4.65)--(3.10,4.65);
-\draw[wire,mgrey] (1.46,4.58)--(1.46,4.72) (2.58,4.58)--(2.58,4.72);
-\draw[wire] (1.88,4.65)--(1.88,4.79)--(2.02,4.79);
-\fill[black!75] (2.02,4.65) circle[radius=1.05pt];
+% Normal reflection chord with right-angle square at boundary + equal-segment ticks
+\draw[mgrey,densely dotted,line width=0.50pt] (0.86,8.88)--(2.98,8.88);
+\draw[wire,mgrey] (1.39,8.81)--(1.39,8.95) (2.45,8.81)--(2.45,8.95);
+\draw[wire] (1.78,8.88)--(1.78,9.02)--(1.92,9.02);
+\fill[black!75] (1.92,8.88) circle[radius=1.05pt];
 
 % End-tick interval calipers for d_n on both sides of boundary
-\draw[mgrey,densely dotted,line width=0.45pt] (0.94,3.78)--(0.94,4.65);
-\draw[mgrey,densely dotted,line width=0.45pt] (3.10,3.78)--(3.10,4.65);
-\draw[wire,line width=0.58pt] (0.94,3.78)--(1.98,3.78);
-\draw[wire,line width=0.52pt] (0.94,3.69)--(0.94,3.87) (1.98,3.69)--(1.98,3.87);
-\node[tinytext,below] at (1.46,3.72) {{$d_n$}};
-\draw[wire,line width=0.58pt] (2.06,3.78)--(3.10,3.78);
-\draw[wire,line width=0.52pt] (2.06,3.69)--(2.06,3.87) (3.10,3.69)--(3.10,3.87);
-\node[tinytext,below] at (2.58,3.72) {{$d_n$}};
+\draw[mgrey,densely dotted,line width=0.45pt] (0.86,8.04)--(0.86,8.88);
+\draw[mgrey,densely dotted,line width=0.45pt] (2.98,8.04)--(2.98,8.88);
+\draw[wire,line width=0.58pt] (0.86,8.04)--(1.88,8.04);
+\draw[wire,line width=0.52pt] (0.86,7.95)--(0.86,8.13) (1.88,7.95)--(1.88,8.13);
+\node[tinytext,below] at (1.37,7.98) {{$d_n$}};
+\draw[wire,line width=0.58pt] (1.96,8.04)--(2.98,8.04);
+\draw[wire,line width=0.52pt] (1.96,7.95)--(1.96,8.13) (2.98,7.95)--(2.98,8.13);
+\node[tinytext,below] at (2.47,7.98) {{$d_n$}};
 
 % Outward drift vector vbar_n, mirrored image drift -vbar_n, and unit normal n
-\draw[arr,mamber,line width=0.80pt] (0.94,4.26)--(1.62,4.26);
-\node[tinytext,below] at (1.36,4.22) {{$\bar{{v}}_n$}};
-\draw[arr,mblue!80!black,densely dashed,line width=0.76pt] (3.10,4.26)--(2.42,4.26);
-\node[tinytext,below] at (2.74,4.22) {{$-\bar{{v}}_n$}};
-\draw[arr,morange!85!black,line width=0.72pt] (2.02,5.62)--(2.44,5.62);
-\node[tinytext,anchor=north] at (2.40,5.56) {{$\mathbf{{n}}$}};
+\draw[arr,mamber,line width=0.80pt] (0.86,8.50)--(1.54,8.50);
+\node[tinytext,below] at (1.26,8.46) {{$\bar{{v}}_n$}};
+\draw[arr,mblue!80!black,densely dashed,line width=0.76pt] (2.98,8.50)--(2.30,8.50);
+\node[tinytext,below] at (2.64,8.46) {{$-\bar{{v}}_n$}};
+\draw[arr,morange!85!black,line width=0.72pt] (1.92,9.72)--(2.34,9.72);
+\node[tinytext,anchor=north] at (2.30,9.66) {{$\mathbf{{n}}$}};
 
 % Direct and reflected paths to boundary hit
-\draw[mteal,line width=0.95pt] (0.94,4.65) .. controls (1.28,5.36) and (1.62,5.02) .. (2.02,5.62);
-\draw[mblue,densely dashed,line width=0.95pt] (3.10,4.65) .. controls (2.76,5.36) and (2.42,5.02) .. (2.02,5.62);
-\draw[fill=white,draw=mteal,line width=0.70pt] (0.94,4.65) circle[radius=1.5pt];
-\node[tinytext,anchor=east] at (0.84,4.65) {{$x_0$}};
-\draw[fill=white,draw=mblue,line width=0.70pt] (3.10,4.65) circle[radius=1.5pt];
-\node[tinytext,anchor=west] at (3.20,4.65) {{$x_0^\ast$}};
-\draw[fill=mamber,draw=black,line width=0.50pt] (2.02,5.62) circle[radius=1.35pt];
-\node[tinytext,fill=white,fill opacity=0.88,text opacity=1,inner sep=0.6pt,anchor=east] at (1.78,5.78) {{$x_\tau\in\partial D$}};
+\draw[mteal,line width=0.95pt] (0.86,8.88) .. controls (1.20,9.52) and (1.54,9.22) .. (1.92,9.72);
+\draw[mblue,densely dashed,line width=0.95pt] (2.98,8.88) .. controls (2.64,9.52) and (2.30,9.22) .. (1.92,9.72);
+\draw[fill=white,draw=mteal,line width=0.70pt] (0.86,8.88) circle[radius=1.5pt];
+\node[tinytext,anchor=east] at (0.78,8.88) {{$x_0$}};
+\draw[fill=white,draw=mblue,line width=0.70pt] (2.98,8.88) circle[radius=1.5pt];
+\node[tinytext,anchor=west] at (3.06,8.88) {{$x_0^\ast$}};
+\draw[fill=mamber,draw=black,line width=0.50pt] (1.92,9.72) circle[radius=1.35pt];
+\node[tinytext,fill=white,fill opacity=0.90,text opacity=1,inner sep=0.6pt,anchor=east] at (1.70,9.92) {{$x_\tau\in\partial D$}};
 
-\node[tinytext,align=center] at (3.08,6.00) {{$e^{{2d_n \bar{{v}}_n/\varepsilon}}$}};
-\draw[wire,mblue!70,densely dotted] (2.94,5.82)--(2.66,5.32);
-\node[tinytext,align=center] at (2.04,2.94) {{Reflection on $[0,t_0]$: $x_0^\ast = x_0 + 2 d_n\mathbf{{n}}$}};
+\node[tinytext,align=center] at (2.96,10.08) {{$e^{{2d_n \bar{{v}}_n/\varepsilon}}$}};
+\draw[wire,mblue!70,densely dotted] (2.82,9.88)--(2.56,9.44);
+\node[font=\fontsize{{6.3}}{{7.5}}\selectfont,align=center] at (1.92,7.22) {{Reflection on $[0,t_0]$: $x_0^\ast = x_0 + 2 d_n\mathbf{{n}}$}};
 
-% --- b-right: V_IG / eps vs Varadhan and w_valid,IC ---
-\node[tinytext,anchor=south west,inner sep=1pt] at (4.55,6.30) {{$V_{{\mathrm{{IG}}}}/\varepsilon$}};
-\node[tinytext,anchor=south east,inner sep=1pt] at (7.92,6.30) {{$w_{{\mathrm{{valid,IC}}}}$}};
-\begin{{axis}}[mresult,at={{(4.55cm,3.26cm)}},width=3.37cm,height=2.96cm,
+% --- a-right: V_IG / eps vs Varadhan and w_valid,IC ---
+\node[tinytext,anchor=south west,inner sep=1pt] at (4.38,10.36) {{$V_{{\mathrm{{IG}}}}/\varepsilon$}};
+\node[tinytext,anchor=south east,inner sep=1pt] at (7.74,10.36) {{$w_{{\mathrm{{valid,IC}}}}$}};
+\begin{{axis}}[mresult,at={{(4.38cm,7.56cm)}},width=3.36cm,height=2.76cm,
   xmin=0,xmax=5.8,ymin=0,ymax=24,
   xtick={{0,{z_cut:.3f}}},xticklabels={{$0$,$z_{{\mathrm{{cut}}}}$}},
   ytick={{0,10}},yticklabels={{$0$,$c_{{\mathrm{{cut}}}}$}},
   xlabel={{Normalized $d_n/\sqrt{{\varepsilon t_0}}$}},
   xlabel style={{at={{(axis description cs:.5,-.20)}},anchor=north}}]
 \draw[mgrey,densely dotted,line width=0.50pt] (axis cs:0,10)--(axis cs:5.8,10);
-\node[tinytext,fill=white,inner sep=0.7pt] at (axis cs:1.55,10.0) {{$V_{{\mathrm{{IG}}}}/\varepsilon = c_{{\mathrm{{cut}}}}$}};
+\node[tinytext,fill=white,inner sep=0.7pt] at (axis cs:1.58,10.0) {{$V_{{\mathrm{{IG}}}}/\varepsilon = c_{{\mathrm{{cut}}}}$}};
 \draw[mgrey,densely dashed,line width=0.50pt] (axis cs:{z_cut:.3f},0)--(axis cs:{z_cut:.3f},24);
 \draw[black!75,line width=0.50pt] (axis cs:5.8,0)--(axis cs:5.8,24);
 \draw[black!45,densely dotted,line width=0.45pt] (axis cs:{z_cut:.3f},20)--(axis cs:5.8,20);
@@ -680,58 +597,52 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
 \draw[wire,mamber,line width=0.58pt] (axis cs:{z_gap - 0.12:.3f},{y_gap_lo:.3f})--(axis cs:{z_gap + 0.12:.3f},{y_gap_lo:.3f}) (axis cs:{z_gap - 0.12:.3f},{y_gap_hi:.3f})--(axis cs:{z_gap + 0.12:.3f},{y_gap_hi:.3f});
 \draw[fill=white,draw=morange,line width=0.60pt] (axis cs:{z_gap:.3f},{y_gap_lo:.3f}) circle[radius=1.25pt];
 \draw[fill=mteal,draw=white,line width=0.45pt] (axis cs:{z_gap:.3f},{y_gap_hi:.3f}) circle[radius=1.25pt];
-\node[tinytext,fill=white,fill opacity=0.88,text opacity=1,inner sep=0.6pt,anchor=east] (erfcgap) at (axis cs:1.93,4.40) {{$\operatorname{{erfc}}$ gap}};
+\node[tinytext,fill=white,fill opacity=0.90,text opacity=1,inner sep=0.6pt,anchor=east] (erfcgap) at (axis cs:1.95,4.20) {{$\operatorname{{erfc}}$ gap}};
 \draw[wire,mamber,densely dotted,line width=0.48pt] (erfcgap.east)--(axis cs:{z_gap:.3f},{0.5*(y_gap_lo + y_gap_hi):.3f});
 
-% Cutoff threshold marker at (z_cut, 10)
 \draw[fill=white,draw=black,line width=0.62pt] (axis cs:{z_cut:.3f},10) circle[radius=1.35pt];
 
 \node[tinytext,anchor=east] at (axis cs:2.28,6.7) {{$V_{{\mathrm{{IG}}}}/\varepsilon$}};
-\node[tinytext,anchor=west] at (axis cs:4.08,2.55) {{$\tfrac{{d_n^2}}{{2\varepsilon t_0}}$}};
-\node[tinytext,fill=none,inner sep=1.0pt,anchor=west] at (axis cs:0.32,14.8) {{valid IC layer}};
+\node[tinytext,anchor=west] at (axis cs:3.25,2.55) {{$\tfrac{{d_n^2}}{{2\varepsilon t_0}}$}};
+\node[tinytext,fill=none,inner sep=1.0pt,anchor=west] at (axis cs:0.30,14.8) {{valid IC layer}};
 \end{{axis}}
-\draw[wire,black!75] (7.92,3.26)--(7.98,3.26) (7.92,5.7267)--(7.98,5.7267);
-\node[tinytext,anchor=west,inner sep=0.6pt] at (8.00,3.26) {{$0$}};
-\node[tinytext,anchor=west,inner sep=0.6pt] at (8.00,5.7267) {{$1$}};
+\draw[wire,black!75] (7.74,7.56)--(7.80,7.56) (7.74,9.8600)--(7.80,9.8600);
+\node[tinytext,anchor=west,inner sep=0.6pt] at (7.82,7.56) {{$0$}};
+\node[tinytext,anchor=west,inner sep=0.6pt] at (7.82,9.8600) {{$1$}};
 
-% Equation (b) — shifted right & slightly tighter so leading V is never clipped
-\node[font=\fontsize{{5.1}}{{6.4}}\selectfont,align=center] at (4.18,1.86) {{$V_{{\mathrm{{IG}}}}(d_n,\bar{{v}}_n,t_0)=-\varepsilon\log\!\Big[\Phi_{{\mathcal{{N}}}}\!\Big(\tfrac{{-d_n+\bar{{v}}_n t_0}}{{\sqrt{{\varepsilon t_0}}}}\Big)+e^{{\frac{{2d_n \bar{{v}}_n}}{{\varepsilon}}}}\Phi_{{\mathcal{{N}}}}\!\Big(\tfrac{{-d_n-\bar{{v}}_n t_0}}{{\sqrt{{\varepsilon t_0}}}}\Big)\Big]\;(\sigma_n{{=}}1)$}};
+% Eq. (7) summary note strictly inside Panel (a) column [0.12..7.88]
+\node[font=\fontsize{{6.2}}{{7.5}}\selectfont,align=center,text width=7.55cm] at (3.98,6.40) {{$V_{{\mathrm{{IG}}}} = -\varepsilon\log P_{{\mathrm{{IG}}}}$ (Eq.~7); $w_{{\mathrm{{valid,IC}}}}$ damps $V_{{\mathrm{{IC}}}}/\varepsilon > c_{{\mathrm{{cut}}}}$ outliers.}};
 
 
-% ==================== PANEL (c): THEOREM 1 IDENTITY & VARIANCE COLLAPSE ====================
-\node[head] at (8.42,13.10) {{(c) Pathwise identity \& Mode~B variance (Thms.~1--2)}};
+% ==================== TOP RIGHT PANEL (b): THREE-TERM PATHWISE IDENTITY ====================
+\node[head] at (8.42,11.02) {{(b) Three-term truncated pathwise identity (Thm.~1)}};
 
-% --- c-top: Space-time Girsanov tube ---
-\draw[mathaxis] (9.12,7.62)--(15.96,7.62) node[below left,tinytext,inner sep=1pt] at (15.96,7.58) {{$s$}};
-\draw[mathaxis] (9.12,7.62)--(9.12,11.92);
-\node[tinytext,anchor=east,inner sep=1pt] at (9.02,11.78) {{$x \in D$}};
+\draw[mathaxis] (8.96,7.22)--(16.20,7.22) node[below left,tinytext,inner sep=1pt] at (16.20,7.16) {{$s$}};
+\draw[mathaxis] (8.96,7.22)--(8.96,10.46);
+\node[tinytext,anchor=east,inner sep=1pt] at (8.88,10.32) {{$x \in D$}};
 
-% Time horizon s=T and ticks
-\draw[mgrey,densely dashed,line width=0.52pt] (15.10,7.62)--(15.10,11.65);
-\node[tinytext] at (9.12,7.38) {{$0$}};
-\node[tinytext] at (13.30,7.38) {{$\tau_D$}};
-\node[tinytext] at (15.10,7.38) {{$T$}};
-\draw[wire] (13.30,7.62)--(13.30,7.52);
-\draw[wire] (15.10,7.62)--(15.10,7.52);
+% Both T - eta cutoff AND terminal horizon T shown explicitly with room for delta_IC label
+\draw[mblue!70,densely dashed,line width=0.56pt] (13.36,7.22)--(13.36,10.18);
+\draw[mgrey,densely dashed,line width=0.52pt] (15.72,7.22)--(15.72,10.18);
+\node[tinytext] at (8.96,6.98) {{$0$}};
+\node[tinytext] at (12.05,6.98) {{$\tau_D$}};
+\node[tinytext] at (13.36,6.98) {{$T{{-}}\eta$}};
+\node[tinytext] at (15.72,6.98) {{$T$}};
+\draw[wire] (12.05,7.22)--(12.05,7.12);
+\draw[wire] (13.36,7.22)--(13.36,7.12);
+\draw[wire] (15.72,7.22)--(15.72,7.12);
 
-% Absorbing wall dD and FPFT density f_tau_D(s)
-\draw[wire,black!85,line width=0.68pt] (9.12,11.65)--(15.10,11.65);
-\node[tinytext] at (10.05,11.98) {{$\partial D$}};
+% Absorbing wall dD
+\draw[wire,black!85,line width=0.68pt] (8.96,10.18)--(15.72,10.18);
+\node[tinytext] at (9.66,10.44) {{$\partial D$}};
 
-% FPFT density along wall
-\draw[mteal,line width=0.95pt] (11.55,11.65)
-  .. controls (12.35,11.69) and (12.82,12.30) .. (13.30,12.30)
-  .. controls (13.78,12.30) and (14.28,11.71) .. (15.05,11.65);
-\draw[mteal!65,densely dotted,line width=0.48pt] (13.30,11.65)--(13.30,12.30);
-\node[tinytext,anchor=west] at (13.95,12.22) {{$f_{{\tau_D}}(s)$}};
-
-% Controlled P_tilde exit tube (pure white interior, crisp dashed tube walls)
+% Controlled P_tilde exit tube walls
 \draw[mteal!75,densely dashed,line width=0.52pt]
-  (9.12,8.32) .. controls (10.75,8.55) and (12.05,9.65) .. (12.92,11.65);
+  (8.96,7.98) .. controls (10.22,8.18) and (11.12,8.95) .. (11.74,10.18);
 \draw[mteal!75,densely dashed,line width=0.52pt]
-  (9.12,8.10) .. controls (11.15,8.25) and (12.85,9.32) .. (13.68,11.65);
+  (8.96,7.78) .. controls (10.48,7.92) and (11.68,8.68) .. (12.36,10.18);
 
-% 3D oblique elliptical tube cross-sections + exit footprint on dD (fig:math_projection idiom)
+% 3D oblique elliptical tube cross-sections + exit footprint
 \draw[mteal!55,densely dashed,line width=0.52pt] plot coordinates {{{e1_back}}};
 \draw[mteal!80,line width=0.68pt] plot coordinates {{{e1_front}}};
 \draw[mteal!55,densely dashed,line width=0.52pt] plot coordinates {{{e2_back}}};
@@ -739,81 +650,112 @@ def generate_mechanism_cole_hopf_ic(results_dir: Path, out_dir: Path) -> None:
 \draw[mteal!55,densely dashed,line width=0.55pt] plot coordinates {{{exit_back}}};
 \draw[mteal!85,line width=0.72pt] plot coordinates {{{exit_front}}};
 
-% Controlled paths and control arrows
-\draw[mteal,line width=1.05pt]
-  (9.12,8.21) .. controls (10.85,8.42) and (12.40,9.55) .. (13.30,11.65);
-\node[tinytext,anchor=south,inner sep=0.4pt] at (10.10,8.82) {{$\tilde{{X}}_s$}};
-\draw[mteal!75,line width=0.72pt]
-  (9.12,8.21) .. controls (10.65,8.35) and (12.10,9.70) .. (13.10,11.65);
-\draw[arr,mamber,line width=0.82pt] (11.25,8.92)--(11.90,9.40);
-\draw[arr,mamber,line width=0.82pt] (12.35,9.86)--(12.82,10.52);
-\node[tinytext,anchor=west] at (12.70,9.92) {{$\sqrt{{\varepsilon}}\Sigma\hat{{u}}_s$}};
-\node[tinytext,anchor=west] at (13.78,10.55) {{$\tilde{{\mathbb{{P}}}}$ tube}};
+% Controlled hitting trajectory + non-exit truncated trajectory hitting s = T - eta
+\draw[mteal,line width=1.08pt]
+  (8.96,7.88) .. controls (10.35,8.07) and (11.42,8.85) .. (12.05,10.18);
+\node[tinytext,anchor=south,inner sep=0.4pt] at (9.70,8.36) {{$\tilde{{X}}_s$}};
+\draw[arr,mamber,line width=0.80pt] (10.56,8.42)--(11.14,8.84);
+\draw[arr,mamber,line width=0.80pt] (11.34,9.14)--(11.70,9.62);
+\node[tinytext,anchor=west] at (11.78,9.14) {{$\sqrt{{\varepsilon}}\Sigma\hat{{u}}_s$}};
+\node[tinytext,anchor=west] at (12.40,9.74) {{$\tilde{{\mathbb{{P}}}}$ tube}};
 
-% On-tube HJB residual integral pointer
-\node[tinytext,anchor=south] (rhjb) at (10.86,10.02) {{$\tfrac{{1}}{{\varepsilon}}\!\int_0^{{\tau_\eta}}\!\mathcal{{R}}_{{\mathrm{{HJB}}}}\,\mathrm{{d}}s$}};
-\draw[wire,mteal!80!black,densely dotted] (rhjb.south)--(11.35,9.26);
+% Likelihood ratio ratio statement tucked cleanly inside open upper-right corner of (b)
+\node[font=\fontsize{{6.4}}{{7.6}}\selectfont,fill=white,fill opacity=0.90,text opacity=1,inner sep=1.0pt,anchor=east]
+  at (15.54,9.76) {{$P_f/\hat{{P}}_f = \mathbb{{E}}_{{\tilde{{\mathbb{{P}}}}}}[e^{{\mathcal{{E}}_{{\tau_\eta}}}}]$}};
 
-% Uncontrolled P trajectory (trapped)
-\draw[mgrey,line width=0.85pt]
-  (9.12,8.21)
-  .. controls (10.35,7.92) and (11.45,8.52) .. (12.55,8.12)
-  .. controls (13.55,7.85) and (14.40,8.42) .. (15.10,8.22);
-\node[tinytext,anchor=north] at (14.18,8.08) {{$\mathbb{{P}}$ (trapped)}};
+% Non-exit realization stopped at T - eta showing delta_IC term cleanly inside [13.48..15.58]
+\draw[mblue,line width=0.88pt]
+  (8.96,7.88) .. controls (10.30,7.88) and (11.88,8.10) .. (13.36,8.36);
+\draw[fill=white,draw=mblue,line width=0.75pt] (13.36,8.36) circle[radius=1.55pt];
+\node[tinytext,fill=white,fill opacity=0.92,text opacity=1,inner sep=0.6pt,anchor=west] at (13.48,8.40) {{$\delta_{{\mathrm{{IC}}}}(\tilde{{X}}_{{T{{-}}\eta}})/\varepsilon$}};
 
-% Off-tube collocation miss & boundary discrepancy (orange consistent with rejected outliers)
-\node[tinytext,morange!75!black] at (9.52,11.12) {{$\times$}};
-\node[tinytext,morange!75!black] at (10.05,10.72) {{$\times$}};
-\node[tinytext,morange!75!black] at (9.42,10.66) {{$\times$}};
-\node[tinytext,anchor=west] at (9.68,11.12) {{off-tube miss}};
-\draw[fill=white,draw=mteal,line width=0.70pt] (9.12,8.21) circle[radius=1.5pt];
-\node[tinytext,anchor=east] at (9.02,8.21) {{$x_0$}};
-\draw[fill=white,draw=morange,line width=0.75pt] (13.30,11.65) circle[radius=1.65pt];
-\node[tinytext,anchor=west] at (13.45,11.38) {{$\delta_{{\mathrm{{BC}}}}/\varepsilon$}};
-\draw[mgrey,densely dotted,line width=0.45pt] (13.30,7.62)--(13.30,11.65);
-\draw[wire] (13.18,7.62)--(13.18,7.74)--(13.30,7.74);
+% Uncontrolled trapped trajectory P
+\draw[mgrey,line width=0.82pt]
+  (8.96,7.88) .. controls (10.22,7.54) and (11.65,7.84) .. (13.10,7.56) .. controls (14.20,7.42) and (15.05,7.68) .. (15.72,7.56);
+\node[tinytext,anchor=south west] at (13.95,7.58) {{$\mathbb{{P}}$ (trapped)}};
 
-% --- Vertical projection bridge ---
-\draw[arr,mteal!85!black,line width=0.85pt] (12.40,7.22)--(12.40,6.32);
-\node[tinytext,fill=white,fill opacity=1.0,text opacity=1.0,inner sep=1.8pt] at (12.40,6.78) {{$\delta_{{\mathrm{{BC}}}},\delta_{{\mathrm{{IC}}}}\to 0,\;\overline{{\mathcal{{R}}}}_{{\mathrm{{HJB}}}}\to 0$ on tube}};
+% On-tube HJB residual integral pointer & endpoint BC error
+\node[tinytext,anchor=south] (rhjb) at (10.18,9.40) {{$\tfrac{{1}}{{\varepsilon}}\!\int_0^{{\tau_\eta}}\!\mathcal{{R}}_{{\mathrm{{HJB}}}}\,\mathrm{{d}}s$}};
+\draw[wire,mteal!80!black,densely dotted] (rhjb.south)--(10.68,8.70);
+\draw[fill=white,draw=mteal,line width=0.70pt] (8.96,7.88) circle[radius=1.5pt];
+\node[tinytext,anchor=east] at (8.88,7.88) {{$x_0$}};
+\draw[fill=white,draw=morange,line width=0.75pt] (12.05,10.18) circle[radius=1.60pt];
+\node[tinytext,anchor=south] at (12.05,10.30) {{$\delta_{{\mathrm{{BC}}}}/\varepsilon$}};
+\draw[mgrey,densely dotted,line width=0.45pt] (12.05,7.22)--(12.05,10.18);
+\draw[wire] (11.93,7.22)--(11.93,7.34)--(12.05,7.34);
 
-% --- c-bottom: Variance collapse on log(Y_hat) ---
-\draw[mathaxis] (9.12,3.38)--(15.96,3.38);
-\node[tinytext,anchor=north east] at (15.96,3.26) {{$\log\hat{{Y}}$}};
-\draw[mathaxis] (9.12,3.38)--(9.12,6.04);
-\node[tinytext,anchor=south west,inner sep=1pt] at (9.12,6.04) {{Density}};
+\node[font=\fontsize{{6.2}}{{7.5}}\selectfont,align=center,text width=7.90cm] at (12.35,6.40) {{$\mathcal{{E}}_{{\tau_\eta}} = \tfrac{{1}}{{\varepsilon}}\bigl(\delta_{{\mathrm{{BC}}}}\mathbf{{1}}_{{\{{\tau_D\le T{{-}}\eta\}}}}+\delta_{{\mathrm{{IC}}}}\mathbf{{1}}_{{\{{\tau_D>T{{-}}\eta\}}}}\bigr) + \tfrac{{1}}{{\varepsilon}}\!\int_0^{{\tau_\eta}}\!\mathcal{{R}}_{{\mathrm{{HJB}}}}\,\mathrm{{d}}s + \delta_{{\mathrm{{LT}}}}$}};
 
-% Skewed soft-BC distribution (pure white interior)
-\draw[morange,densely dashed,line width=1.05pt] (9.45,3.38)
-  .. controls (10.05,3.44) and (10.62,4.70) .. (11.18,4.70)
-  .. controls (11.82,4.70) and (12.85,3.54) .. (14.65,3.38);
-\draw[morange!70,densely dotted,line width=0.48pt] (11.18,3.38)--(11.18,4.70);
-\draw[fill=white,draw=morange,line width=0.68pt] (11.18,3.38) circle[radius=1.35pt];
-\node[tinytext,align=center,anchor=south] at (11.05,4.88) {{Unregularized / soft BC\\($\mathrm{{Var}}_{{\tilde{{\mathbb{{P}}}}}} > 0$)}};
 
-% Dirac spike at log Pf(x0, T) + density collapse ray
-\draw[arr,mteal!80!black,densely dashed,line width=0.68pt] (12.42,4.35)--(13.52,4.35);
-\node[tinytext] at (12.97,4.52) {{collapse}};
-\draw[mteal,line width=1.45pt] (13.65,3.38)--(13.65,5.66);
-\draw[fill=mteal,draw=white,line width=0.50pt] (13.65,5.66) circle[radius=1.7pt];
-\draw[fill=mteal,draw=white,line width=0.45pt] (13.65,3.38) circle[radius=1.35pt];
-\draw[wire] (13.65,3.38)--(13.65,3.26);
-\node[tinytext] at (13.65,3.08) {{$\log P_f(x_0,T)$}};
-\node[tinytext,align=center,anchor=south] at (14.48,5.44) {{Doob limit ($\tilde{{p}}_{{\mathrm{{hit}}}}{{=}}1$)\\($\mathrm{{Var}}_{{\tilde{{\mathbb{{P}}}}}}(\hat{{Y}})=0$)}};
+% ==================== BOTTOM ROW (c): MODE B SECOND-MOMENT FACTORIZATION ====================
+\draw[wire,black!25,line width=0.45pt] (0.12,5.94)--(16.39,5.94);
+\node[head] at (0.12,5.54) {{(c) Full-horizon Mode~B variance collapse \& channel floor (Thm.~2, Cor.~2.1)}};
 
-% End-tick spread caliper below log Y_hat axis + vertical projection drops (Corollaries 1-2)
-\draw[morange!55,densely dotted,line width=0.45pt] (9.48,3.38)--(9.48,2.62) (14.62,3.38)--(14.62,2.62);
-\draw[wire,morange!85!black,line width=0.60pt] (9.48,2.62)--(14.62,2.62);
-\draw[wire,morange!85!black,line width=0.52pt] (9.48,2.53)--(9.48,2.71) (14.62,2.53)--(14.62,2.71);
-\node[tinytext] at (12.05,2.40) {{hit log-spread $\mathcal{{E}}_{{\tau_D}}^{{\mathrm{{hit}}}}$ (Thm.~2b)}};
+% --- c-left: Density collapse on log(Y_hat) ---
+\draw[mathaxis] (0.68,2.14)--(7.96,2.14);
+\node[tinytext,anchor=north east] at (7.96,2.04) {{$\log\hat{{Y}}$}};
+\draw[mathaxis] (0.68,2.14)--(0.68,5.02);
+\node[tinytext,anchor=south west,inner sep=1pt] at (0.68,5.02) {{Density}};
 
-% Equation (c): 3-Term Truncated [t_min, T] Identity (Theorem 1, Eqs. 9-10)
-\node[font=\fontsize{{5.25}}{{6.4}}\selectfont] at (12.42,1.86) {{$\mathcal{{E}}_{{\tau_\eta}} = \tfrac{{1}}{{\varepsilon}}\big(\delta_{{\mathrm{{BC}}}}\mathbf{{1}}_{{\{{\tau_D\le T-\eta\}}}}+\delta_{{\mathrm{{IC}}}}\mathbf{{1}}_{{\{{\tau_D>T-\eta\}}}}\big) + \tfrac{{1}}{{\varepsilon}}\!\int_0^{{\tau_\eta}}\!\mathcal{{R}}_{{\mathrm{{HJB}}}}\,\mathrm{{d}}s + \delta_{{\mathrm{{LT}}}},\;\; \tfrac{{P_f}}{{\hat{{P}}_f}} = \mathbb{{E}}_{{\tilde{{\mathbb{{P}}}}}}[e^{{\mathcal{{E}}_{{\tau_\eta}}}}]$}};
+\draw[morange,densely dashed,line width=1.10pt] (1.02,2.14)
+  .. controls (1.66,2.22) and (2.28,3.52) .. (2.86,3.52)
+  .. controls (3.56,3.52) and (4.76,2.30) .. (6.58,2.14);
+\draw[morange!70,densely dotted,line width=0.48pt] (2.86,2.14)--(2.86,3.52);
+\draw[fill=white,draw=morange,line width=0.68pt] (2.86,2.14) circle[radius=1.35pt];
+\node[tinytext,align=center,anchor=south] at (2.68,3.66) {{Soft BC / high residual\\($\mathrm{{Var}}_{{\tilde{{\mathbb{{P}}}}}}(\hat{{Y}}) > 0$)}};
+
+% Collapse arrow & label strictly left of vertical Dirac spike at x = 5.88
+\draw[arr,mteal!80!black,densely dashed,line width=0.72pt] (3.92,3.16)--(5.72,3.16);
+\node[font=\fontsize{{6.2}}{{7.4}}\selectfont,align=center] at (4.78,3.52) {{$\delta_{{\mathrm{{BC}}}},\,\overline{{\mathcal{{R}}}}_{{\mathrm{{HJB}}}}\to 0$}};
+\draw[mteal,line width=1.50pt] (5.88,2.14)--(5.88,4.52);
+\draw[fill=mteal,draw=white,line width=0.50pt] (5.88,4.52) circle[radius=1.70pt];
+\draw[fill=mteal,draw=white,line width=0.45pt] (5.88,2.14) circle[radius=1.35pt];
+\draw[wire] (5.88,2.14)--(5.88,2.02);
+\node[tinytext] at (5.88,1.82) {{$\log P_f(x_0,T)$}};
+\node[tinytext,align=center,anchor=south] at (6.72,4.30) {{Doob limit ($\tilde{{p}}_{{\mathrm{{hit}}}}{{=}}1$)\\($\mathrm{{Var}}_{{\tilde{{\mathbb{{P}}}}}}(\hat{{Y}})=0$)}};
+
+% Hit log-spread caliper
+\draw[morange!55,densely dotted,line width=0.45pt] (1.06,2.14)--(1.06,1.44) (6.54,2.14)--(6.54,1.44);
+\draw[wire,morange!85!black,line width=0.60pt] (1.06,1.44)--(6.54,1.44);
+\draw[wire,morange!85!black,line width=0.52pt] (1.06,1.35)--(1.06,1.53) (6.54,1.35)--(6.54,1.53);
+\node[font=\fontsize{{6.4}}{{7.6}}\selectfont] at (3.80,1.22) {{hit log-spread $\mathcal{{E}}_{{\tau_D}}^{{\mathrm{{hit}}}}$ (Eq.~15)}};
+
+% --- c-right: Analytical Thm. 2 & Cor. 2.1 second-moment floor vs p_tilde_hit ---
+\begin{{axis}}[mresult,at={{(9.50cm,1.84cm)}},width=6.48cm,height=3.08cm,
+  ymode=log,log basis y=10,
+  xmin=0.14,xmax=1.05,ymin=0.80,ymax=35,
+  xtick={{0.2,0.4,0.6,0.8,1.0}},
+  ytick={{1,3,10,30}},yticklabels={{1,3,10,30}},
+  xlabel={{Tilted hit probability $\tilde{{p}}_{{\mathrm{{hit}}}} = \tilde{{\mathbb{{P}}}}(\tau_D \le T)$}},
+  ylabel={{$\mathbb{{E}}_{{\tilde{{\mathbb{{P}}}}}}[\hat{{Y}}^2]/P_f^2$}},
+  xlabel style={{at={{(axis description cs:.5,-.20)}},anchor=north}},
+  ylabel style={{at={{(axis description cs:-0.11,0.5)}},anchor=south}},
+  clip=false]
+\draw[mgrey,densely dotted,line width=0.45pt] (axis cs:0.14,1.0)--(axis cs:1.00,1.0)--(axis cs:1.00,0.80);
+
+\addplot[mteal,line width=1.40pt] coordinates {{{coords_floor}}};
+\addplot[mblue,densely dotted,line width=1.00pt] coordinates {{{coords_disp}}};
+\addplot[morange,densely dashed,line width=1.10pt] coordinates {{{coords_chi2}}};
+
+% Exact Doob corner at (1, 1) with clean pointer up into empty upper-right space
+\draw[fill=mteal,draw=white,line width=0.45pt] (axis cs:1.00,1.00) circle[radius=1.70pt];
+\draw[wire,mteal!80!black,densely dotted,line width=0.52pt] (axis cs:1.00,1.12)--(axis cs:1.00,3.6);
+\node[tinytext,fill=white,fill opacity=0.92,text opacity=1,inner sep=0.6pt,anchor=south east] at (axis cs:1.03,3.7) {{Ideal Doob ($1$)}};
+
+% Caliper showing Corollary 2.1 Pearson chi^2 channel-allocation penalty at p_hit = 0.45
+\draw[wire,morange!85!black,line width=0.52pt] (axis cs:0.42,{1.0/0.45:.4f})--(axis cs:0.48,{1.0/0.45:.4f}) (axis cs:0.42,{2.4/0.45:.4f})--(axis cs:0.48,{2.4/0.45:.4f});
+\draw[<->,>=Latex,morange!85!black,line width=0.65pt] (axis cs:0.45,{1.08/0.45:.4f})--(axis cs:0.45,{2.24/0.45:.4f});
+\draw[wire,morange!85!black,densely dotted,line width=0.48pt] (axis cs:0.465,{1.72/0.45:.4f})--(axis cs:0.54,7.4);
+\node[tinytext,fill=white,fill opacity=0.92,text opacity=1,inner sep=0.8pt,anchor=west] at (axis cs:0.53,8.0) {{$1{{+}}\chi^2(\boldsymbol{{\gamma}}^\ast\|\mathbf{{q}})$ penalty (Cor.~2.1)}};
+
+\node[tinytext,anchor=south west,fill=white,fill opacity=0.88,text opacity=1,inner sep=0.6pt] at (axis cs:0.19,15.5) {{Starved channel $(1{{+}}\chi^2)/\tilde{{p}}_{{\mathrm{{hit}}}}$}};
+\node[tinytext,anchor=east,fill=white,fill opacity=0.90,text opacity=1,inner sep=0.6pt] (flr_lbl) at (axis cs:0.68,1.22) {{$1/\tilde{{p}}_{{\mathrm{{hit}}}}$ floor (Eq.~16)}};
+\draw[wire,mteal!80!black,densely dotted,line width=0.45pt] (flr_lbl.north east)--(axis cs:0.74,1.35);
+\end{{axis}}
 
 % ==================== FULL-WIDTH BOOKTABS FOOTER ====================
-\draw[wire,line width=0.60pt] (0.12,1.32)--(16.39,1.32);
-\node[font=\fontsize{{5.35}}{{6.6}}\selectfont,align=center] at (8.255,0.86) {{Thm.~1 ($\tau_\eta{{=}}\tau_D{{\wedge}}(T{{-}}\eta)$): $\mathbb{{E}}_{{\tilde{{\mathbb{{P}}}}}}[\mathcal{{E}}_{{\tau_\eta}}] \le \log(P_f/\hat{{P}}_f) \le \mathbb{{E}}_{{\mathbb{{P}}^\ast}}[\mathcal{{E}}_{{\tau_\eta}}]$;\quad Thm.~2 ($\hat{{Y}}{{=}}\mathbf{{1}}_{{\{{\tau_D\le T\}}}}L_{{\tau_D}}$): $\mathbb{{E}}_{{\tilde{{\mathbb{{P}}}}}}[\hat{{Y}}^2]/P_f^2 = \tfrac{{1}}{{\tilde{{p}}_{{\mathrm{{hit}}}}}}\,\mathbb{{E}}[e^{{2\mathcal{{E}}_{{\tau_D}}^{{\mathrm{{hit}}}}}}\!\mid\!\tau_D{{\le}}T]/\mathbb{{E}}[e^{{\mathcal{{E}}_{{\tau_D}}^{{\mathrm{{hit}}}}}}\!\mid\!\tau_D{{\le}}T]^2 \ge 1/\tilde{{p}}_{{\mathrm{{hit}}}}$ ($\to 1$ as $\eta{{\downarrow}}0$).}};
-% Bottom footer removed (caption owned by LaTeX)
+\draw[wire,line width=0.58pt] (0.12,0.88)--(16.39,0.88);
+\node[font=\fontsize{{6.4}}{{8.0}}\selectfont,align=center] at (8.255,0.44) {{Thm.~1: $\mathbb{{E}}_{{\tilde{{\mathbb{{P}}}}}}[\mathcal{{E}}_{{\tau_\eta}}] \le \log(P_f/\hat{{P}}_f) \le \mathbb{{E}}_{{\mathbb{{P}}^\ast}}[\mathcal{{E}}_{{\tau_\eta}}]$;\qquad Thm.~2 \& Cor.~2.1: $\mathbb{{E}}_{{\tilde{{\mathbb{{P}}}}}}[\hat{{Y}}^2]/P_f^2 \ge \bigl(1 + \chi^2(\boldsymbol{{\gamma}}^\ast\,\|\,\mathbf{{q}})\bigr)/\tilde{{p}}_{{\mathrm{{hit}}}}$ (shift-invariant under $\hat{{V}}_\Phi \mapsto \hat{{V}}_\Phi + c$).}};
 
 \end{{pgfinterruptboundingbox}}
 \useasboundingbox (0,0) rectangle (16.51,{h_cm:.2f});

@@ -2139,9 +2139,9 @@ def generate_fig1_architecture(results_dir: Path, out_dir: Path, lat_lo: float, 
 \draw[arr,mteal,line width=0.72pt] (br_gate.east) -- (4.90,8.22) -- (4.90,3.06) -- (4.58,3.06);
 \node[tinytext,fill=white,inner sep=0.7pt,anchor=center] at (4.90,7.58) {\rotatebox{90}{gate tap}};
 
-% --- 1b: SplitPirateTrunk ---
+% --- 1b: Split gated trunk ---
 \draw[black!24,line width=0.38pt] (0.36,6.96)--(4.76,6.96);
-\node[tinytext,anchor=west] at (0.36,7.15) {\textbf{1b. SplitPirateTrunk}};
+\node[tinytext,anchor=west] at (0.36,7.15) {\textbf{1b. Split gated trunk}};
 \node[tinytext,anchor=east] at (4.76,7.15) {$\boldsymbol{\tau}(x,t)$};
 
 % Coordinate vector z (frameless)
@@ -2166,7 +2166,7 @@ def generate_fig1_architecture(results_dir: Path, out_dir: Path, lat_lo: float, 
 \draw[mathaxis] (2.96,5.10)--(2.96,5.64);
 \draw[black!45,densely dashed,line width=0.62pt] plot coordinates {@RFF_Y2@};
 \draw[mteal,line width=0.95pt] plot coordinates {@RFF_Y1@};
-\node[tinytext] at (3.74,4.82) {$B_{\mathrm{ff},[:,:d]} = 0$};
+\node[tinytext] at (3.74,4.82) {macro-only harmonics};
 
 % Direct sum junction -> Gated residual highway (frameless)
 \draw[wire,fill=white] (2.56,4.28) circle[radius=0.16cm];
@@ -2331,7 +2331,7 @@ def generate_fig1_architecture(results_dir: Path, out_dir: Path, lat_lo: float, 
 \node[tinytext,anchor=west] at (11.56,4.21) {\textbf{3c. Mode B: Gobet-shifted IS}};
 
 % Left formula expressions (frameless)
-\node[tinytext] at (12.78,3.62) {$d_{\mathrm{eff}} = c_G\sigma_n\sqrt{\varepsilon\Delta t}$};
+\node[font=\fontsize{6.1}{7.2}\selectfont] at (12.78,3.62) {$d_{\mathrm{eff}} = 0.5826\,\sigma_n\sqrt{\varepsilon\Delta t}$};
 \node[tinytext] at (12.78,3.08) {$\hat{P}_f^{\mathrm{IS}}\pm\mathrm{SE}$ via $\hat{Y}_i$};
 \node[tinytext] at (12.78,2.52) {$\mathrm{Var}_{\tilde{\mathbb{P}}}(\hat{Y})\ll\mathrm{Var}_{\mathrm{CMC}}$};
 \draw[arr,mteal,line width=0.72pt] (13.86,3.08)--(14.22,3.08);
@@ -2380,13 +2380,13 @@ def generate_fig1_architecture(results_dir: Path, out_dir: Path, lat_lo: float, 
 \node[tinytext,anchor=west] at (0.98,1.10) {Offline Phase-2 loop};
 
 % Loop A: L_PDE flows DOWN -> Offline Split-STDE Update -> updates trainable weights Phi
-\node[font=\fontsize{6.2}{8.4}\selectfont,align=center] (upd_node) at (8.21,1.28) {\textbf{Offline Split-STDE Update}\\$\Phi \leftarrow \Phi - \eta\nabla_\Phi(\mathcal{L}_{\mathrm{PDE}}+\mathcal{L}_{\mathrm{sheet}}+\mathcal{L}_{\mathrm{aux}})$};
+\node[font=\fontsize{6.2}{8.4}\selectfont,align=center] (upd_node) at (8.21,1.28) {\textbf{Offline Split-STDE Update}\\$\Phi \leftarrow \Phi - \alpha_{\mathrm{lr}}\nabla_\Phi(\mathcal{L}_{\mathrm{PDE}}+\mathcal{L}_{\mathrm{sheet}}+\mathcal{L}_{\mathrm{aux}})$};
 \draw[arr,black!75,densely dashed,line width=0.78pt] (8.21,2.24)--(8.21,1.68);
 \draw[arr,black!75,densely dashed,line width=0.78pt] (upd_node.west)--(4.26,1.28)--(4.26,2.24);
 \node[tinytext,fill=white,inner sep=0.7pt] at (5.00,1.48) {updates $\Phi$};
 
 % Loop B: 3a tube -> Live-Policy Refresh -> bottom return lane -> left margin -> z input of 1b
-\node[font=\fontsize{6.2}{8.4}\selectfont,align=center] (ref_node) at (14.24,1.28) {\textbf{Live-Policy Refresh} ($\Phi^{(k)}$)\\harvests $(\tilde{X}_s,t)\in\mathcal{B}_{\mathrm{tube}}$};
+\node[font=\fontsize{6.2}{8.4}\selectfont,align=center] (ref_node) at (14.24,1.28) {\textbf{Live-Policy Refresh} (live $\Phi$)\\harvests $(\tilde{X}_s,t)\in\mathcal{B}_{\mathrm{tube}}$};
 \draw[arr,black!75,densely dashed,line width=0.78pt] (15.86,8.90)--(16.34,8.90)--(16.34,1.28)--(ref_node.east);
 \draw[arr,black!75,densely dashed,line width=0.78pt] (ref_node.south)--(14.24,0.44)--(0.14,0.44)--(0.14,6.56)--(0.44,6.56);
 \node[font=\fontsize{6.0}{7.2}\selectfont,fill=white,fill opacity=1.0,text opacity=1.0,inner sep=1.2pt] at (7.40,0.44) {Phase-2 corridor states $(\tilde{X}_s,t)\sim\mathcal{B}_{\mathrm{tube}}$};
@@ -2662,7 +2662,7 @@ def generate_fig2_empirical(
 \node[tinytext,anchor=south west,inner sep=1pt] at (0.85,12.28) {{$V(x,T)$}};
 \node[tinytext,anchor=south east,inner sep=1pt] at (4.70,12.28) {{$P_f(x,T)$}};
 \begin{{axis}}[mresult,at={{(0.85cm,9.18cm)}},width=3.85cm,height=3.04cm,
-  xmin=-1.52,xmax=0.04,xtick={{-1.0,0}},xticklabels={{$x_{{\mathrm{{eq}}}}$,$\partial D$}},
+  xmin=-1.52,xmax=0.04,xtick={{-1.0,0}},xticklabels={{well,$\partial D$}},
   ymin=0,ymax=0.60,ytick=\empty,
   xlabel={{State $x \in D$}},
   xlabel style={{at={{(axis description cs:.5,-.15)}},anchor=north}},
@@ -2675,6 +2675,7 @@ def generate_fig2_empirical(
 
 % Vertical CH lift arrow + tangent triangle above V at basin probe (clear of left inline key)
 \draw[arr,mamber,densely dashed,line width=0.65pt] (axis cs:-0.68,{pf_probe_scaled + 0.014:.5f})--(axis cs:-0.68,{vp_probe - 0.015:.5f});
+\node[font=\fontsize{{5.8}}{{6.8}}\selectfont,fill=white,fill opacity=0.90,text opacity=1.0,anchor=west,inner sep=0.6pt] at (axis cs:-0.63,{0.5*(pf_probe_scaled + vp_probe):.5f}) {{$-\varepsilon\log$}};
 \draw[black!60,line width=0.45pt] (axis cs:-0.68,{vp_probe:.5f}) -- (axis cs:{-0.68 + dx_t:.4f},{vp_probe:.5f}) -- (axis cs:{-0.68 + dx_t:.4f},{vp_probe - dy_t:.5f}) -- cycle;
 \draw[fill=white,draw=mteal,line width=0.65pt] (axis cs:-0.68,{vp_probe:.5f}) circle[radius=1.5pt];
 \draw[fill=white,draw=morange,line width=0.65pt] (axis cs:-0.68,{pf_probe_scaled:.5f}) circle[radius=1.4pt];
@@ -2704,7 +2705,7 @@ def generate_fig2_empirical(
 \addplot[morange,dashed,line width=1.05pt] coordinates {{{coords_pf}}};
 \draw[fill=white,draw=morange,line width=0.65pt] (axis cs:0,1) circle[radius=1.4pt];
 \end{{axis}}
-\node[eq] at (2.78,7.80) {{$V(x,T)=-\varepsilon\log P_f(x,T),\quad \varepsilon \ll \Delta U$}};
+\node[eq] at (2.78,7.80) {{$V(x,T)=-\varepsilon\log P_f(x,T),\quad \varepsilon \ll 1$}};
 
 % Operator a1 -> a2
 \draw[arr,mteal,line width=0.75pt] (5.12,10.70)--node[above,tinytext,black]{{$\partial_x$}}(5.62,10.70);
@@ -2712,7 +2713,7 @@ def generate_fig2_empirical(
 % --- a2: Real Semi-Log Spatial Gradient Rescue (symbolic) ---
 \node[tinytext,anchor=south west,inner sep=1pt] at (6.20,12.28) {{$|\partial_x(\cdot)|$}};
 \begin{{axis}}[mresult,at={{(6.20cm,9.18cm)}},width=3.80cm,height=3.04cm,
-  xmin=-1.52,xmax=0.04,xtick={{-1.0,0}},xticklabels={{$x_{{\mathrm{{eq}}}}$,$\partial D$}},
+  xmin=-1.52,xmax=0.04,xtick={{-1.0,0}},xticklabels={{well,$\partial D$}},
   ymode=log,ymin=1e-6,ymax=32,ytick=\empty,
   xlabel={{State $x \in D$}},
   xlabel style={{at={{(axis description cs:.5,-.15)}},anchor=north}},
@@ -2733,7 +2734,7 @@ def generate_fig2_empirical(
 \node[tinytext,anchor=south,inner sep=1pt] at (axis cs:-1.18,{dv_lbl_y:.6g}) {{$|\partial_x V|$}};
 \node[tinytext,anchor=north west,inner sep=1pt] at (axis cs:-0.44,{dp_lbl_y:.6g}) {{$|\partial_x P_f|$}};
 \end{{axis}}
-\node[eq] at (8.10,7.80) {{$|\partial_x V|/|\partial_x P_f|=\varepsilon/P_f\sim\varepsilon e^{{V/\varepsilon}}$}};
+\node[eq] at (8.10,7.80) {{$|\partial_x V|/|\partial_x P_f|=\varepsilon/P_f=\varepsilon e^{{V/\varepsilon}}$}};
 
 % Operator a2 -> a3
 \draw[arr,mamber,line width=0.75pt] (10.22,10.70)--node[above,tinytext,black]{{$-D_\Sigma\nabla_x$}}(10.74,10.70);
@@ -2769,7 +2770,7 @@ def generate_fig2_empirical(
   \draw[mamber,dotted,line width=0.50pt] (3.72,3.02)--(4.18,3.48);
   \draw[fill=white,draw=mblue,line width=0.65pt] (4.24,3.48) circle[radius=1.4pt];
 
-  \node[tinytext,anchor=east,inner sep=1pt] at (1.66,3.40) {{$x_\star$}};
+  \node[tinytext,anchor=east,inner sep=1pt] at (1.66,3.40) {{$x$}};
   \node[tinytext,anchor=south,inner sep=1pt] at (3.45,4.16) {{$\tilde{{f}}=f-D_\Sigma\nabla_x V$}};
   \node[tinytext,fill=white,fill opacity=0.88,text opacity=1.0,anchor=north,inner sep=0.8pt] at (3.18,2.58) {{$-\nabla_x V$}};
   \node[tinytext,fill=white,fill opacity=0.85,text opacity=1,inner sep=0.8pt,anchor=west] at (4.36,3.20) {{exact BC}};
